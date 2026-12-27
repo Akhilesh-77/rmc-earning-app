@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, Shield } from "lucide-react";
@@ -23,6 +23,21 @@ export default function LoginPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const errParam = params.get("error");
+    if (errParam) {
+      const id = window.requestAnimationFrame(() => {
+        setError(
+          errParam === "oauth_failed"
+            ? "Sign-in could not be completed. Please try again."
+            : errParam
+        );
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, []);
+
   const handleGoogleSignIn = async () => {
     setError(null);
     setMessage(null);
@@ -41,7 +56,7 @@ export default function LoginPage() {
       },
     });
     if (oauthErr) {
-      setError("Could not start Google Sign-In.");
+      setError(oauthErr.message || "Could not start Google Sign-In.");
       setBusy(false);
     }
   };
