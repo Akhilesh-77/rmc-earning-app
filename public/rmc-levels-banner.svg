@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="RMC LEVELS — WATCH EARN ENJOY">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171B27"/>
+      <stop offset="45%" stop-color="#241645"/>
+      <stop offset="100%" stop-color="#0E1D36"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFD447"/>
+      <stop offset="100%" stop-color="#F6AA36"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00D5E8"/>
+      <stop offset="50%" stop-color="#168BFF"/>
+      <stop offset="100%" stop-color="#D946EF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="36" fill="url(#bg)"/>
+  <rect x="3" y="3" width="1194" height="314" rx="34" fill="none" stroke="url(#accent)" stroke-width="4" opacity="0.75"/>
+  <circle cx="150" cy="70" r="140" fill="#00D5E8" opacity="0.12"/>
+  <circle cx="1060" cy="250" r="160" fill="#D946EF" opacity="0.14"/>
+  <text x="600" y="152" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="900" font-size="88" letter-spacing="8" fill="url(#gold)">RMC LEVELS</text>
+  <line x1="340" y1="184" x2="860" y2="184" stroke="url(#accent)" stroke-width="3" opacity="0.8"/>
+  <text x="600" y="232" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="700" font-size="28" letter-spacing="10" fill="#F6F8FF">WATCH  •  EARN  •  ENJOY</text>
+</svg>

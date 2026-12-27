@@ -35,7 +35,7 @@ export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]["code"];
 export const BOTTOM_NAV_ITEMS = [
   { id: "home", label: "Home", href: "/home", icon: NAVBAR_ICON_ASSETS.home },
   { id: "watch", label: "Watch", href: "/watch", icon: NAVBAR_ICON_ASSETS.watch },
-  { id: "level", label: "Level", href: "/levels", icon: NAVBAR_ICON_ASSETS.level },
+  { id: "level", label: "Levels", href: "/levels", icon: NAVBAR_ICON_ASSETS.level },
   {
     id: "earnings",
     label: "Earnings",

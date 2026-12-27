@@ -49,8 +49,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 6,
+    rewardPerVideoPaise: 1000,
     shortDescription: "Basic access to brand clips and member tools.",
     servicesIncluded: [
       "Standard campaign discovery",
@@ -75,8 +75,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 10,
+    rewardPerVideoPaise: 2000,
     shortDescription: "Expanded campaign catalogue and downloadable statements.",
     servicesIncluded: [
       "All Starter services",
@@ -101,8 +101,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 15,
+    rewardPerVideoPaise: 3000,
     shortDescription: "Regional campaign access and analytics filters.",
     servicesIncluded: [
       "All Bronze services",
@@ -131,8 +131,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 20,
+    rewardPerVideoPaise: 5000,
     shortDescription: "Brand preview access and enhanced reporting.",
     servicesIncluded: [
       "All Silver services",
@@ -161,8 +161,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 25,
+    rewardPerVideoPaise: 8000,
     shortDescription: "Media screening access and dedicated category alerts.",
     servicesIncluded: [
       "All Gold services",
@@ -191,8 +191,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 30,
+    rewardPerVideoPaise: 12000,
     shortDescription: "Studio preview briefings and multi-brand tools.",
     servicesIncluded: [
       "All Platinum services",
@@ -221,8 +221,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 35,
+    rewardPerVideoPaise: 16000,
     shortDescription: "Expanded event passes and brand feedback access.",
     servicesIncluded: [
       "All Titanium services",
@@ -247,8 +247,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 40,
+    rewardPerVideoPaise: 20000,
     shortDescription: "Regional showcase access and structured reporting.",
     servicesIncluded: [
       "All Sapphire services",
@@ -273,8 +273,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 45,
+    rewardPerVideoPaise: 25000,
     shortDescription: "Priority cinema announcements and member lounge.",
     servicesIncluded: [
       "All Emerald services",
@@ -299,8 +299,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 50,
+    rewardPerVideoPaise: 32000,
     shortDescription: "Executive screening invites and full analytics suite.",
     servicesIncluded: [
       "All Ruby services",
@@ -325,8 +325,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 55,
+    rewardPerVideoPaise: 42000,
     shortDescription: "Curated festival access and advisor-level support.",
     servicesIncluded: [
       "All Diamond services",
@@ -351,8 +351,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 60,
+    rewardPerVideoPaise: 55000,
     shortDescription: "Premiere event briefings and account concierge.",
     servicesIncluded: [
       "All Crown services",
@@ -377,8 +377,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 70,
+    rewardPerVideoPaise: 70000,
     shortDescription: "Full studio calendar access and priority concierge.",
     servicesIncluded: [
       "All Imperial services",
@@ -403,8 +403,8 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     durationDays: 365,
     status: "draft",
     maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
-    videosPerDay: null,
-    rewardPerVideoPaise: null,
+    videosPerDay: 80,
+    rewardPerVideoPaise: 90000,
     shortDescription: "Top service tier with full RMC event and desk access.",
     servicesIncluded: [
       "All Sovereign services",
@@ -431,6 +431,20 @@ export function getPlanById(id: string): MembershipPlanConfig | undefined {
   return PROPOSED_MEMBERSHIP_PLANS.find(
     (plan) => plan.id.toLowerCase() === id.toLowerCase() || plan.slug === id.toLowerCase()
   );
+}
+
+export function getIllustrativeLevelMetrics(plan: MembershipPlanConfig) {
+  if (plan.videosPerDay === null || plan.rewardPerVideoPaise === null) {
+    return null;
+  }
+  const dailyMaxPaise = plan.videosPerDay * plan.rewardPerVideoPaise;
+  return {
+    videosPerDay: plan.videosPerDay,
+    rewardPerVideoPaise: plan.rewardPerVideoPaise,
+    dailyMaxPaise,
+    monthlyMaxPaise: dailyMaxPaise * 30,
+    annualMaxPaise: dailyMaxPaise * 365,
+  };
 }
 
 export function formatPaiseToINR(paise: number, showDecimals = false): string {

@@ -6,7 +6,7 @@ const en: TranslationDict = {
   // Navigation
   "nav.home": "Home",
   "nav.watch": "Watch",
-  "nav.level": "Level",
+  "nav.level": "Levels",
   "nav.earnings": "Earnings",
   "nav.account": "Account",
   // Header & system
@@ -203,7 +203,7 @@ const en: TranslationDict = {
 const hi: TranslationDict = {
   "nav.home": "होम",
   "nav.watch": "वॉच",
-  "nav.level": "लेवल",
+  "nav.level": "लेवल्स",
   "nav.earnings": "कमाई",
   "nav.account": "अकाउंट",
   "header.selectLanguage": "भाषा चुनें",
@@ -371,7 +371,7 @@ const hi: TranslationDict = {
 const ta: TranslationDict = {
   "nav.home": "முகப்பு",
   "nav.watch": "பார்க்க",
-  "nav.level": "நிலை",
+  "nav.level": "நிலைகள்",
   "nav.earnings": "வருமானம்",
   "nav.account": "கணக்கு",
   "header.selectLanguage": "மொழியைத் தேர்ந்தெடுக்கவும்",
@@ -455,7 +455,7 @@ const ta: TranslationDict = {
 const te: TranslationDict = {
   "nav.home": "హోమ్",
   "nav.watch": "చూడు",
-  "nav.level": "లెవెల్",
+  "nav.level": "లెవెల్స్",
   "nav.earnings": "ఆదాయం",
   "nav.account": "ఖాతా",
   "header.selectLanguage": "భాష ఎంచుకోండి",
@@ -539,7 +539,7 @@ const te: TranslationDict = {
 const mr: TranslationDict = {
   "nav.home": "होम",
   "nav.watch": "वॉच",
-  "nav.level": "लेव्हल",
+  "nav.level": "लेव्हल्स",
   "nav.earnings": "कमाई",
   "nav.account": "खाते",
   "header.selectLanguage": "भाषा निवडा",
@@ -623,7 +623,7 @@ const mr: TranslationDict = {
 const kn: TranslationDict = {
   "nav.home": "ಹೋಮ್",
   "nav.watch": "ವಾಚ್",
-  "nav.level": "ಲೆವೆಲ್",
+  "nav.level": "ಲೆವೆಲ್ಸ್",
   "nav.earnings": "ಗಳಿಕೆ",
   "nav.account": "ಖಾತೆ",
   "header.selectLanguage": "ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",

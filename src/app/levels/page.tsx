@@ -48,8 +48,25 @@ export default function LevelsPage() {
         }
       />
 
+      {/* Dedicated RMC LEVELS identity banner */}
+      <section className="rmc-surface-elevated mb-4 flex items-center gap-4 overflow-hidden rounded-3xl p-4">
+        <RmcImage
+          src={BRAND_ASSETS.logoRound}
+          alt="RMC"
+          className="h-16 w-16 shrink-0 rounded-full drop-shadow-[0_0_14px_rgba(0,213,232,0.4)]"
+        />
+        <div className="min-w-0">
+          <h2 className="rmc-gold-text m-0 text-xl font-black tracking-wide sm:text-2xl">
+            RMC LEVELS
+          </h2>
+          <p className="m-0 mt-0.5 text-xs font-bold tracking-[0.2em] text-[#00D5E8]">
+            WATCH • EARN • ENJOY
+          </p>
+        </div>
+      </section>
+
       <PreviewNotice
-        text={`Max ${MAX_QUANTITY_PER_LEVEL} quantity per level per user. Daily, monthly, and yearly campaign figures populate automatically once funded sponsor campaigns are active.`}
+        text={`Max ${MAX_QUANTITY_PER_LEVEL} quantity per level per user. Daily, monthly, and annual figures below are illustrative maximums conditional on funded sponsor campaign availability, eligibility, and completion — not guaranteed income.`}
       />
 
       {/* Full-width numeric level rows (no support-tier clutter) */}
@@ -119,7 +136,7 @@ export default function LevelsPage() {
                 </div>
               </div>
 
-              {/* Clean numeric metrics grid (Videos/day, Daily, Monthly, Yearly) */}
+              {/* Clean numeric metrics grid (Illustrative max — conditional on campaign availability) */}
               <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-2">
                   <p className="m-0 text-[10px] font-medium text-[var(--text-muted)]">
@@ -131,7 +148,7 @@ export default function LevelsPage() {
                 </div>
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-2">
                   <p className="m-0 text-[10px] font-medium text-[var(--text-muted)]">
-                    Per Day
+                    Daily max*
                   </p>
                   <p className="m-0 mt-0.5 text-xs font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
                     {dailyPaise !== null ? formatINRFromPaise(dailyPaise) : "—"}
@@ -139,7 +156,7 @@ export default function LevelsPage() {
                 </div>
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-2">
                   <p className="m-0 text-[10px] font-medium text-[var(--text-muted)]">
-                    Monthly
+                    Monthly max*
                   </p>
                   <p className="m-0 mt-0.5 text-xs font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
                     {monthlyPaise !== null ? formatINRFromPaise(monthlyPaise) : "—"}
@@ -147,13 +164,16 @@ export default function LevelsPage() {
                 </div>
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-2">
                   <p className="m-0 text-[10px] font-medium text-[var(--text-muted)]">
-                    Yearly
+                    Annual max*
                   </p>
                   <p className="m-0 mt-0.5 text-xs font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
-                    {yearlyPaise !== null ? formatINRLakhFromPaise(yearlyPaise) : "—"}
+                    {yearlyPaise !== null ? formatINRFromPaise(yearlyPaise) : "—"}
                   </p>
                 </div>
               </div>
+              <p className="m-0 mt-1.5 text-[10px] text-[var(--text-muted)]">
+                *Illustrative maximum only; depends on funded campaign availability & completion.
+              </p>
 
               {/* Action buttons: Buy / Add / Upgrade + Details */}
               <div className="mt-3 grid grid-cols-2 gap-2">

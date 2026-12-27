@@ -381,36 +381,52 @@ export default function HomePage() {
         </Link>
       </section>
 
-      {/* Verified Leaderboard section (no fabricated earnings or fake phone numbers) */}
-      <section className="rmc-surface mt-5 rounded-3xl p-4" aria-label="Member leaderboard">
-        <div className="mb-3 flex items-center justify-between gap-2">
+      {/* Top 3 Monthly Leaderboard Podium (verified Supabase ledger entries only) */}
+      <section className="rmc-surface mt-5 rounded-3xl p-4" aria-label="Monthly top 3 leaderboard">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-[#FFD447]" />
             <h2 className="m-0 text-base font-bold text-[var(--text-primary)]">
-              Leaderboard
+              Top 3 This Month
             </h2>
           </div>
-          <StatusPill label="Verified ledger only" tone="cyan" />
+          <StatusPill label="Verified ledger" tone="cyan" />
         </div>
 
-        {/* Decorative sample portrait strip (not presented as verified earnings) */}
-        <div className="flex items-center justify-center -space-x-2 py-2">
-          {SAMPLE_PORTRAITS.map((src, i) => (
+        <div className="grid grid-cols-3 items-end gap-2 text-center">
+          {[
+            { rank: 2, ring: "border-slate-300", label: "#2", height: "pt-3 pb-3", img: SAMPLE_PORTRAITS[1] },
+            { rank: 1, ring: "border-[#FFD447]", label: "#1", height: "pt-4 pb-4", img: SAMPLE_PORTRAITS[0] },
+            { rank: 3, ring: "border-amber-600", label: "#3", height: "pt-2.5 pb-2.5", img: SAMPLE_PORTRAITS[2] },
+          ].map((slot) => (
             <div
-              key={src}
-              className="h-11 w-11 overflow-hidden rounded-full border-2 border-[var(--bg-surface-solid)] bg-[var(--icon-tile-bg)]"
+              key={slot.rank}
+              className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 ${slot.height}`}
             >
-              <RmcImage
-                src={src}
-                alt={`Member placeholder ${i + 1}`}
-                className="h-full w-full object-cover"
-              />
+              <span className="text-xs font-extrabold text-[#FFD447]">
+                {slot.label}
+              </span>
+              <div
+                className={`mx-auto mt-1.5 h-12 w-12 overflow-hidden rounded-full border-2 ${slot.ring} bg-[var(--icon-tile-bg)]`}
+              >
+                <RmcImage
+                  src={slot.img}
+                  alt={`Rank ${slot.rank} slot`}
+                  className="h-full w-full object-cover opacity-80"
+                />
+              </div>
+              <p className="m-0 mt-1.5 truncate text-[11px] font-semibold text-[var(--text-secondary)]">
+                Pending data
+              </p>
+              <p className="m-0 mt-0.5 text-xs font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
+                —
+              </p>
             </div>
           ))}
         </div>
 
-        <p className="m-0 mt-2 text-center text-xs leading-relaxed text-[var(--text-secondary)]">
-          Verified top earners appear here automatically once live reward ledger entries and privacy consent are active.
+        <p className="m-0 mt-3 text-center text-[11px] leading-relaxed text-[var(--text-muted)]">
+          Rankings populate automatically from real monthly verified reward ledger totals once live campaigns run and privacy consent is enabled.
         </p>
       </section>
 

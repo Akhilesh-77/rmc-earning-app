@@ -10,7 +10,12 @@ import {
   SAMPLE_PORTRAITS,
   WATCH_ASSETS,
 } from "../src/config/assets.ts";
-import { PROPOSED_MEMBERSHIP_PLANS } from "../src/config/membership-plans.ts";
+import {
+  getIllustrativeLevelMetrics,
+  PROPOSED_MEMBERSHIP_PLANS,
+} from "../src/config/membership-plans.ts";
+import { BOTTOM_NAV_ITEMS } from "../src/config/site.ts";
+import { verifyWebhookSignature } from "../src/lib/payments/adapter.ts";
 import { LEGAL_DOCUMENTS } from "../src/config/legal-docs.ts";
 import {
   formatINRFromPaise,
@@ -48,17 +53,47 @@ test("asset registry preserves exact supplied counts and special URLs", () => {
   );
 });
 
-test("all 14 membership plans match exact amounts and stay unapproved", () => {
+test("all 14 membership plans match exact amounts, videos/day, reward/video, and illustrative math", () => {
+  const expected: Array<[string, number, number, number, number]> = [
+    ["L1", 200000, 6, 1000, 6000],
+    ["L2", 600000, 10, 2000, 20000],
+    ["L3", 1200000, 15, 3000, 45000],
+    ["L4", 2500000, 20, 5000, 100000],
+    ["L5", 5000000, 25, 8000, 200000],
+    ["L6", 8500000, 30, 12000, 360000],
+    ["L7", 13000000, 35, 16000, 560000],
+    ["L8", 19000000, 40, 20000, 800000],
+    ["L9", 27500000, 45, 25000, 1125000],
+    ["L10", 40000000, 50, 32000, 1600000],
+    ["L11", 57500000, 55, 42000, 2310000],
+    ["L12", 80000000, 60, 55000, 3300000],
+    ["L13", 115000000, 70, 70000, 4900000],
+    ["L14", 160000000, 80, 90000, 7200000],
+  ];
+
   assert.equal(PROPOSED_MEMBERSHIP_PLANS.length, 14);
-  assert.equal(PROPOSED_MEMBERSHIP_PLANS[0].id, "L1");
-  assert.equal(PROPOSED_MEMBERSHIP_PLANS[0].proposedPricePaise, 200000);
-  assert.equal(PROPOSED_MEMBERSHIP_PLANS[6].id, "L7");
-  assert.equal(PROPOSED_MEMBERSHIP_PLANS[6].proposedPricePaise, 13000000);
-  assert.equal(PROPOSED_MEMBERSHIP_PLANS[13].id, "L14");
-  assert.equal(PROPOSED_MEMBERSHIP_PLANS[13].proposedPricePaise, 160000000);
-  for (const plan of PROPOSED_MEMBERSHIP_PLANS) {
+  for (let i = 0; i < expected.length; i += 1) {
+    const [id, price, vpd, rpv, daily] = expected[i];
+    const plan = PROPOSED_MEMBERSHIP_PLANS[i];
+    assert.equal(plan.id, id);
+    assert.equal(plan.proposedPricePaise, price);
+    assert.equal(plan.maxQuantityPerUser, 6);
     assert.equal(plan.status, "draft");
+    const m = getIllustrativeLevelMetrics(plan);
+    assert.ok(m);
+    assert.equal(m.videosPerDay, vpd);
+    assert.equal(m.rewardPerVideoPaise, rpv);
+    assert.equal(m.dailyMaxPaise, daily);
+    assert.equal(m.monthlyMaxPaise, daily * 30);
+    assert.equal(m.annualMaxPaise, daily * 365);
   }
+});
+
+test("bottom navigation uses plural Levels label and webhook rejects unsigned requests", () => {
+  const levelsTab = BOTTOM_NAV_ITEMS.find((item) => item.id === "level");
+  assert.equal(levelsTab?.label, "Levels");
+  assert.equal(translate("en", "nav.level"), "Levels");
+  assert.equal(verifyWebhookSignature('{"ok":true}', null), false);
 });
 
 test("Indian rupee and lakh formatting works properly", () => {

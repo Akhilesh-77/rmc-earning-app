@@ -9,6 +9,7 @@ import {
   StatusPill,
 } from "@/components/shared/UiPrimitives";
 import {
+  getIllustrativeLevelMetrics,
   getPlanById,
   PROPOSED_MEMBERSHIP_PLANS,
 } from "@/config/membership-plans";
@@ -32,6 +33,7 @@ export default async function LevelDetailPage({
     plan.proposedPricePaise >= 10000000
       ? ` (${formatINRLakhFromPaise(plan.proposedPricePaise)})`
       : "";
+  const metrics = getIllustrativeLevelMetrics(plan);
 
   return (
     <AppShell>
@@ -66,6 +68,53 @@ export default async function LevelDetailPage({
           </p>
         </div>
       </section>
+
+      {/* Illustrative maximum scenario (strictly conditional, separate from membership fee) */}
+      {metrics ? (
+        <section className="rmc-surface mt-4 rounded-2xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="m-0 text-sm font-bold text-[var(--text-primary)]">
+              Illustrative campaign maximums
+            </h3>
+            <StatusPill label="Not guaranteed" tone="gold" />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5">
+              <p className="m-0 text-[10px] text-[var(--text-muted)]">Videos/day</p>
+              <p className="m-0 mt-1 text-sm font-extrabold text-[var(--text-primary)]">
+                {metrics.videosPerDay}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5">
+              <p className="m-0 text-[10px] text-[var(--text-muted)]">Reward/video</p>
+              <p className="m-0 mt-1 text-sm font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
+                {formatINRFromPaise(metrics.rewardPerVideoPaise)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5">
+              <p className="m-0 text-[10px] text-[var(--text-muted)]">Daily max*</p>
+              <p className="m-0 mt-1 text-sm font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
+                {formatINRFromPaise(metrics.dailyMaxPaise)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5">
+              <p className="m-0 text-[10px] text-[var(--text-muted)]">Monthly max (30d)*</p>
+              <p className="m-0 mt-1 text-sm font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
+                {formatINRFromPaise(metrics.monthlyMaxPaise)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5 col-span-2 sm:col-span-1">
+              <p className="m-0 text-[10px] text-[var(--text-muted)]">Annual max (365d)*</p>
+              <p className="m-0 mt-1 text-sm font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
+                {formatINRFromPaise(metrics.annualMaxPaise)}
+              </p>
+            </div>
+          </div>
+          <p className="m-0 mt-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            *Illustrative maximums conditional on genuine funded sponsored campaign availability, user eligibility, and successful verified completion. Not guaranteed income, assured returns, or a promise from paying a membership fee.
+          </p>
+        </section>
+      ) : null}
 
       {/* Verified reward tracking section (actual ledger only — zero guaranteed figures) */}
       <section className="rmc-surface mt-4 rounded-2xl p-4">
