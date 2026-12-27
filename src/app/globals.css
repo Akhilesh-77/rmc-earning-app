@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-rmc-gold: #ffd447;
+  --color-rmc-amber: #f6aa36;
+  --color-rmc-cyan: #00d5e8;
+  --color-rmc-blue: #168bff;
+  --color-rmc-pink: #ec4899;
+  --color-rmc-magenta: #d946ef;
+  --color-rmc-navy: #171b27;
+  --color-rmc-purple: #261b47;
+  --font-sans: var(--font-inter), system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+:root,
+html[data-theme="dark"] {
+  --bg-page: #111521;
+  --bg-canvas: #171b27;
+  --bg-surface: rgba(29, 34, 54, 0.88);
+  --bg-surface-solid: #1d2236;
+  --bg-surface-elevated: rgba(41, 30, 74, 0.82);
+  --bg-subtle: rgba(255, 255, 255, 0.05);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-accent: rgba(0, 213, 232, 0.34);
+  --border-gold: rgba(255, 212, 71, 0.42);
+  --text-primary: #f6f8ff;
+  --text-secondary: #b7c0d8;
+  --text-muted: #8b95b3;
+  --nav-bg: rgba(17, 21, 33, 0.94);
+  --header-bg: rgba(17, 21, 33, 0.92);
+  --page-glow: radial-gradient(circle at 12% 0%, rgba(22, 139, 255, 0.2), transparent 42%),
+    radial-gradient(circle at 90% 8%, rgba(217, 70, 239, 0.18), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(0, 213, 232, 0.1), transparent 45%);
+  --shadow-card: 0 12px 30px rgba(4, 7, 18, 0.45);
+  --icon-tile-bg: rgba(255, 255, 255, 0.06);
+  --color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg-page: #f3f6fb;
+  --bg-canvas: #f8faff;
+  --bg-surface: #ffffff;
+  --bg-surface-solid: #ffffff;
+  --bg-surface-elevated: #f0f4ff;
+  --bg-subtle: #edf1fa;
+  --border-subtle: rgba(23, 27, 39, 0.1);
+  --border-accent: rgba(22, 139, 255, 0.28);
+  --border-gold: rgba(246, 170, 54, 0.48);
+  --text-primary: #141928;
+  --text-secondary: #3f4a63;
+  --text-muted: #66708a;
+  --nav-bg: rgba(255, 255, 255, 0.96);
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --page-glow: radial-gradient(circle at 10% 0%, rgba(0, 213, 232, 0.12), transparent 40%),
+    radial-gradient(circle at 92% 4%, rgba(236, 72, 153, 0.1), transparent 38%),
+    radial-gradient(circle at 50% 100%, rgba(22, 139, 255, 0.08), transparent 42%);
+  --shadow-card: 0 8px 24px rgba(23, 27, 39, 0.07);
+  --icon-tile-bg: #f6f8fd;
+  --color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  color-scheme: var(--color-scheme);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-page);
+  background-image: var(--page-glow);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.rmc-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(14px);
+}
+
+.rmc-surface-elevated {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-accent);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+}
+
+.rmc-gradient-btn {
+  background: linear-gradient(95deg, #00d5e8 0%, #168bff 48%, #d946ef 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(22, 139, 255, 0.28);
+}
+
+.rmc-gold-btn {
+  background: linear-gradient(95deg, #ffd447 0%, #f6aa36 100%);
+  color: #171b27;
+  box-shadow: 0 6px 18px rgba(246, 170, 54, 0.26);
+}
+
+.rmc-gradient-text {
+  background: linear-gradient(90deg, #00d5e8 0%, #168bff 45%, #ec4899 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.rmc-gold-text {
+  background: linear-gradient(90deg, #ffd447 0%, #f6aa36 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.rmc-safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+}
+
+.rmc-scroll-hide::-webkit-scrollbar {
+  display: none;
+}
+.rmc-scroll-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes rmc-ticker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-rmc-ticker {
+  display: flex;
+  width: max-content;
+  animation: rmc-ticker 24s linear infinite;
+}
+
+.animate-rmc-ticker:hover {
+  animation-play-state: paused;
+}
+
+@keyframes rmc-heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-rmc-heart {
+  animation: rmc-heart-pop 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rmc-ticker,
+  .animate-rmc-heart {
+    animation: none;
+  }
+}
+
+/* Recharts readable tooltip override */
+.recharts-default-tooltip {
+  background: var(--bg-surface-solid) !important;
+  border: 1px solid var(--border-accent) !important;
+  border-radius: 12px !important;
+  color: var(--text-primary) !important;
+}
