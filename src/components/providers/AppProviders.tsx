@@ -79,6 +79,8 @@ interface AppContextValue {
   notifications: NotificationItem[];
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  deleteNotification: (id: string) => void;
+  clearAllNotifications: () => void;
   likedCampaignIds: string[];
   toggleLikeCampaign: (id: string) => void;
   savedCampaignIds: string[];
@@ -142,7 +144,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
           document.documentElement.setAttribute("data-theme", savedTheme);
         }
         const savedLang = localStorage.getItem("rmc_lang") as LanguageCode | null;
-        if (savedLang && ["en", "hi", "ta", "te", "mr"].includes(savedLang)) {
+        if (
+          savedLang &&
+          ["en", "hi", "ta", "te", "mr", "kn"].includes(savedLang)
+        ) {
           setLanguageState(savedLang);
           document.documentElement.setAttribute("lang", savedLang);
         }
@@ -380,6 +385,25 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    void fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ markAllRead: true }),
+    }).catch(() => {});
+  }, []);
+
+  const deleteNotification = useCallback((id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    void fetch(`/api/notifications?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => {});
+  }, []);
+
+  const clearAllNotifications = useCallback(() => {
+    setNotifications([]);
+    void fetch("/api/notifications?all=true", { method: "DELETE" }).catch(
+      () => {}
+    );
   }, []);
 
   const toggleLikeCampaign = useCallback((id: string) => {
@@ -496,6 +520,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       notifications,
       markNotificationRead,
       markAllNotificationsRead,
+      deleteNotification,
+      clearAllNotifications,
       likedCampaignIds,
       toggleLikeCampaign,
       savedCampaignIds,
@@ -542,6 +568,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       notifications,
       markNotificationRead,
       markAllNotificationsRead,
+      deleteNotification,
+      clearAllNotifications,
       likedCampaignIds,
       toggleLikeCampaign,
       savedCampaignIds,

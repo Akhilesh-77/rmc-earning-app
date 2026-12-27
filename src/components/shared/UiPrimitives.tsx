@@ -95,7 +95,7 @@ export function PageTitleBar({
 }
 
 export function PreviewNotice({
-  text = "Preview mode: sample structure only. Connect Supabase for live records.",
+  text = "Service availability updates automatically once account verification and campaign checks are complete.",
 }: {
   text?: string;
 }) {

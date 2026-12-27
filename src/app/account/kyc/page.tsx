@@ -40,7 +40,7 @@ export default function KycPage() {
     <AppShell>
       <PageTitleBar title="KYC Verification" backHref="/account" />
 
-      <PreviewNotice text="RMC collects only the minimum information required for payout verification. Full ID uploads stay disabled in preview mode." />
+      <PreviewNotice text="RMC collects only the minimum information required for payout verification. Full document uploads are Temporarily Unavailable." />
 
       <div className="rmc-surface mb-4 flex items-center justify-between rounded-2xl p-4 text-xs">
         <span className="font-semibold text-[var(--text-secondary)]">

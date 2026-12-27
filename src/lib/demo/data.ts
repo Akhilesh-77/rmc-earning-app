@@ -20,11 +20,11 @@ import type {
  */
 
 export const PREVIEW_PROFILE: UserProfile = {
-  userId: "preview-guest",
-  memberCode: "RMC-PREVIEW",
+  userId: "guest-session",
+  memberCode: "RMC-GUEST",
   email: "Not signed in",
   emailVerified: false,
-  fullName: "Preview Member",
+  fullName: "Guest Member",
   accountStatus: "active",
   kycStatus: "not_started",
   createdAt: "2026-12-28T00:00:00.000Z",
@@ -79,9 +79,9 @@ export const EMPTY_MEMBERSHIPS: ActiveMembershipSummary[] = [];
 export const PREVIEW_ANNOUNCEMENTS: AnnouncementItem[] = [
   {
     id: "ann-preview-1",
-    title: "Preview Mode Active",
-    summary: "Membership sales, coin conversion, and live payouts remain disabled.",
-    body: "You are viewing the RMC Earning App interface in preview mode. Membership plans L1–L14 show as Coming soon while funding and legal checks finish. Connect Supabase credentials in Vercel or .env.local to enable live member records.",
+    title: "Membership Availability",
+    summary: "Membership plans L1–L14 and online payments are Coming Soon.",
+    body: "Membership plans L1–L14 are currently Coming Soon while campaign funding, payment gateway onboarding, and policy checks are finalised. Existing account features remain available.",
     priority: "urgent",
     requiresAcknowledgement: true,
     startsAt: "2026-12-28T00:00:00.000Z",
@@ -176,7 +176,7 @@ export const PREVIEW_CAMPAIGNS: WatchCampaign[] = [
     sponsorName: "RMC Membership Guide (Demo)",
     title: "Membership Services Overview",
     description:
-      "Explains service-based membership tiers L1 Starter to L14 RMC Legend. Memberships are draft proposals.",
+      "Explains service-based membership tiers L1 Starter to L14 RMC Legend. Plans are marked Coming Soon.",
     category: "Member Updates",
     videoUrl: "",
     posterUrl: BRAND_ASSETS.levelsOverview,
@@ -206,8 +206,8 @@ export const PREVIEW_NOTIFICATIONS: NotificationItem[] = [
   {
     id: "notif-1",
     category: "announcement",
-    title: "Preview mode is active",
-    body: "Live membership sales and payouts are disabled until approvals are complete.",
+    title: "Membership plans status",
+    body: "Membership plans and merchant payment options are marked Coming Soon until verification is complete.",
     actionHref: "/announcements",
     isRead: false,
     createdAt: "2026-12-28T00:00:00.000Z",
@@ -226,7 +226,7 @@ export const PREVIEW_NOTIFICATIONS: NotificationItem[] = [
 export const SUPPORT_FAQS = [
   {
     q: "Are membership plans L1–L14 open for purchase right now?",
-    a: "No. All 14 plans are draft proposals while services, pricing, payment setup, and legal reviews are completed.",
+    a: "Membership plans L1–L14 are currently Coming Soon while services, payment integration, and legal checks are completed.",
   },
   {
     q: "When do Watch rewards show as earned?",

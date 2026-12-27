@@ -7,7 +7,7 @@ export default function MembershipPage() {
   return (
     <AppShell>
       <PageTitleBar title="My Membership" backHref="/account" />
-      <PreviewNotice text="Multiple memberships are supported in the database schema. Live plan purchases remain disabled while L1–L14 are draft proposals." />
+      <PreviewNotice text="Membership plans L1–L14 are currently Coming Soon while services and verification are completed." />
       <EmptyStateCard
         icon={ACCOUNT_ICON_ASSETS.membership}
         title="You do not have an active membership yet."

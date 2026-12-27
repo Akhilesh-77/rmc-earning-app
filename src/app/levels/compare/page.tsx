@@ -31,7 +31,7 @@ export default function CompareLevelsPage() {
     <AppShell>
       <PageTitleBar title="Compare Levels" backHref="/levels" />
 
-      <PreviewNotice text="Select up to 3 draft plans to compare services, limits, and proposed pricing." />
+      <PreviewNotice text="Select up to 3 plans to compare services, limits, and membership amounts." />
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         {PROPOSED_MEMBERSHIP_PLANS.map((plan) => (
@@ -72,7 +72,7 @@ export default function CompareLevelsPage() {
           <tbody className="divide-y divide-[var(--border-subtle)]">
             <tr>
               <td className="p-3 font-semibold text-[var(--text-secondary)]">
-                Proposed price
+                Membership amount
               </td>
               {plans.map((p) => (
                 <td key={p.id} className="p-3 text-center font-bold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
@@ -126,7 +126,7 @@ export default function CompareLevelsPage() {
               </td>
               {plans.map((p) => (
                 <td key={p.id} className="p-3 text-center uppercase text-[var(--text-muted)]">
-                  {p.status}
+                  Coming Soon
                 </td>
               ))}
             </tr>

@@ -19,6 +19,7 @@ import {
   safeInternalHref,
   sanitizeCsvCell,
 } from "../src/lib/utils.ts";
+import { PREVIEW_PROFILE, PREVIEW_ANNOUNCEMENTS } from "../src/lib/demo/data.ts";
 import {
   pickNextUnseenPreviewCampaign,
   validateWatchRequirement,
@@ -70,13 +71,25 @@ test("Indian rupee and lakh formatting works properly", () => {
   assert.equal(formatINRLakhFromPaise(2500000), "₹25,000");
 });
 
-test("all 5 languages translate core nav and fallback to English", () => {
+test("all 6 languages (including Kannada) translate core keys and fallback to English", () => {
   assert.equal(translate("en", "nav.home"), "Home");
   assert.equal(translate("hi", "nav.home"), "होम");
   assert.equal(translate("ta", "nav.home"), "முகப்பு");
   assert.equal(translate("te", "nav.home"), "హోమ్");
   assert.equal(translate("mr", "nav.earnings"), "कमाई");
-  assert.equal(translate("hi", "nonexistent.key"), "nonexistent.key");
+  assert.equal(translate("kn", "nav.home"), "ಹೋಮ್");
+  assert.equal(translate("kn", "nav.watch"), "ವಾಚ್");
+  assert.equal(translate("kn", "nav.earnings"), "ಗಳಿಕೆ");
+  assert.equal(translate("kn", "notif.clearAll"), "ಎಲ್ಲವನ್ನೂ ಅಳಿಸಿ");
+  assert.equal(translate("kn", "nonexistent.key"), "nonexistent.key");
+});
+
+test("customer-facing copy removes dev-only Preview Member and Preview Mode labels", () => {
+  assert.notEqual(PREVIEW_PROFILE.fullName, "Preview Member");
+  assert.equal(
+    PREVIEW_ANNOUNCEMENTS.some((a) => a.title.toLowerCase().includes("preview mode")),
+    false
+  );
 });
 
 test("randomized unseen video picker never repeats completed videos", () => {

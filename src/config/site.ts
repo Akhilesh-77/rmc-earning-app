@@ -24,6 +24,7 @@ export const SUPPORTED_LANGUAGES = [
   { code: "ta", label: "Tamil", nativeLabel: "தமிழ்" },
   { code: "te", label: "Telugu", nativeLabel: "తెలుగు" },
   { code: "mr", label: "Marathi", nativeLabel: "मराठी" },
+  { code: "kn", label: "Kannada", nativeLabel: "ಕನ್ನಡ" },
 ] as const;
 
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]["code"];

@@ -2,18 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  BellRing,
-  FileText,
-  Film,
-  LifeBuoy,
-  Lock,
-  Megaphone,
-  Plus,
-  ShieldAlert,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { Download, Lock, Plus, Search } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProviders";
 import {
@@ -22,6 +11,9 @@ import {
   StatusPill,
 } from "@/components/shared/UiPrimitives";
 import { PROPOSED_MEMBERSHIP_PLANS } from "@/config/membership-plans";
+import { formatDateTimeIN, sanitizeCsvCell } from "@/lib/utils";
+
+type AdminTab = "overview" | "users" | "campaigns" | "audit";
 
 interface AdminOverviewResponse {
   role: string;
@@ -30,19 +22,42 @@ interface AdminOverviewResponse {
     users: number;
     activeMemberships: number;
     plans?: number;
-    draftPlans?: number;
     campaigns: number;
     pendingWithdrawals: number;
     openTickets: number;
   };
 }
 
+interface AdminUserRow {
+  user_id: string;
+  member_code: string;
+  email: string | null;
+  full_name: string;
+  account_status: string;
+  kyc_status: string;
+  created_at: string;
+  last_login_at?: string | null;
+}
+
+interface AuditLogRow {
+  id: string;
+  actor_role: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  created_at: string;
+}
+
 export default function AdminDashboardPage() {
   const { isAuthenticated, getAccessToken } = useApp();
+  const [tab, setTab] = useState<AdminTab>("overview");
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
+  const [userSearch, setUserSearch] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Campaign creation form state (supports ~300 licensed ImageKit video URLs)
+  // Campaign creation form state
   const [sponsorName, setSponsorName] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("General Brand Clips");
@@ -59,7 +74,7 @@ export default function AdminDashboardPage() {
       if (!token) {
         if (active) {
           setAuthError(
-            "Admin sign-in required via Supabase Auth. Unauthorized users cannot access /admin APIs."
+            "Sign in with an authorised admin account via Supabase Auth to access /admin records."
           );
         }
         return;
@@ -85,6 +100,58 @@ export default function AdminDashboardPage() {
       active = false;
     };
   }, [isAuthenticated, getAccessToken]);
+
+  const loadUsers = async () => {
+    const token = await getAccessToken();
+    if (!token) return;
+    const res = await fetch(
+      `/api/admin/users?q=${encodeURIComponent(userSearch)}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      setUsers(data.users || []);
+    }
+  };
+
+  const loadAudit = async () => {
+    const token = await getAccessToken();
+    if (!token) return;
+    const res = await fetch("/api/admin/audit-logs", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setAuditLogs(data.logs || []);
+    }
+  };
+
+  const exportUsersCsv = () => {
+    const headers = ["Member ID", "Name", "Email", "Status", "KYC", "Joined"]
+      .map(sanitizeCsvCell)
+      .join(",");
+    const rows = users.map((u) =>
+      [
+        u.member_code,
+        u.full_name,
+        u.email || "",
+        u.account_status,
+        u.kyc_status,
+        u.created_at,
+      ]
+        .map(sanitizeCsvCell)
+        .join(",")
+    );
+    const blob = new Blob([[headers, ...rows].join("\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rmc-users-export.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,57 +187,6 @@ export default function AdminDashboardPage() {
     setVideoUrl("");
   };
 
-  const sections = [
-    {
-      title: "Users & KYC",
-      icon: Users,
-      note: "Search members, verify documents, suspend with audit reason.",
-      status: "RBAC protected",
-    },
-    {
-      title: "Membership Plans (L1–L14)",
-      icon: ShieldAlert,
-      note: `${PROPOSED_MEMBERSHIP_PLANS.length} plans marked Coming soon until approved.`,
-      status: "Sale locked",
-    },
-    {
-      title: "Campaign Budget & Video Engine",
-      icon: Film,
-      note: "Randomized unseen video assignment via Supabase RPC (~300+ clips).",
-      status: "Budget enforced",
-    },
-    {
-      title: "Financial Operations",
-      icon: Wallet,
-      note: "Authorised PhonePe/UPI merchant webhook & append-only ledgers.",
-      status: "Sandbox",
-    },
-    {
-      title: "Announcements",
-      icon: Megaphone,
-      note: "Schedule notices, set priority, require urgent acknowledgement.",
-      status: "Ready",
-    },
-    {
-      title: "Push Notifications",
-      icon: BellRing,
-      note: "Web Push subscriptions stored in push_subscriptions table.",
-      status: "VAPID ready",
-    },
-    {
-      title: "Legal Documents",
-      icon: FileText,
-      note: "Versioned agreements with SHA-256 hash acceptance logs.",
-      status: "v0.1-draft",
-    },
-    {
-      title: "Support Tickets",
-      icon: LifeBuoy,
-      note: "Respond, assign staff, escalate, and update statuses.",
-      status: "Ready",
-    },
-  ];
-
   return (
     <AppShell>
       <PageTitleBar
@@ -191,145 +207,241 @@ export default function AdminDashboardPage() {
               href="/login"
               className="mt-2 inline-block font-semibold text-[#00D5E8]"
             >
-              Sign in with authorized admin email
+              Sign in with authorised admin account
             </Link>
           </div>
         </div>
       ) : null}
 
-      <PreviewNotice text="Sensitive financial and member actions are logged in audit_logs. No administrator can silently alter a user's wallet balance." />
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {(["overview", "users", "campaigns", "audit"] as const).map((tKey) => (
+          <button
+            key={tKey}
+            type="button"
+            onClick={() => {
+              setTab(tKey);
+              if (tKey === "users") void loadUsers();
+              if (tKey === "audit") void loadAudit();
+            }}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold capitalize transition ${
+              tab === tKey
+                ? "border-[#00D5E8] bg-cyan-400/20 text-[var(--text-primary)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+            }`}
+          >
+            {tKey}
+          </button>
+        ))}
+      </div>
 
-      {overview ? (
-        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {[
-            { label: "Users", val: overview.counts.users },
-            { label: "Active memberships", val: overview.counts.activeMemberships },
-            {
-              label: "Plans",
-              val: overview.counts.plans ?? overview.counts.draftPlans ?? 14,
-            },
-            { label: "Campaigns", val: overview.counts.campaigns },
-            { label: "Pending withdrawals", val: overview.counts.pendingWithdrawals },
-            { label: "Open tickets", val: overview.counts.openTickets },
-          ].map((kpi) => (
-            <div key={kpi.label} className="rmc-surface rounded-2xl p-3">
-              <p className="m-0 text-[11px] text-[var(--text-muted)]">
-                {kpi.label}
-              </p>
-              <p className="m-0 mt-1 text-xl font-extrabold text-[var(--text-primary)]">
-                {kpi.val}
-              </p>
+      {tab === "overview" ? (
+        <>
+          <PreviewNotice text="All administrative and financial actions are logged in audit_logs. No plaintext passwords, tokens, or payment secrets are ever exposed." />
+          {overview ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {[
+                { label: "Users", val: overview.counts.users },
+                { label: "Active memberships", val: overview.counts.activeMemberships },
+                { label: "Plans", val: overview.counts.plans ?? 14 },
+                { label: "Campaigns", val: overview.counts.campaigns },
+                { label: "Pending withdrawals", val: overview.counts.pendingWithdrawals },
+                { label: "Open tickets", val: overview.counts.openTickets },
+              ].map((kpi) => (
+                <div key={kpi.label} className="rmc-surface rounded-2xl p-3">
+                  <p className="m-0 text-[11px] text-[var(--text-muted)]">
+                    {kpi.label}
+                  </p>
+                  <p className="m-0 mt-1 text-xl font-extrabold text-[var(--text-primary)]">
+                    {kpi.val}
+                  </p>
+                </div>
+              ))}
             </div>
-          ))}
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === "users" ? (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+              placeholder="Search name, email, or RMC ID"
+              className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            />
+            <button
+              type="button"
+              onClick={() => void loadUsers()}
+              className="rmc-gradient-btn inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold"
+            >
+              <Search className="h-3.5 w-3.5" />
+              Find
+            </button>
+            {users.length > 0 ? (
+              <button
+                type="button"
+                onClick={exportUsersCsv}
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-semibold text-[#00D5E8]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                CSV
+              </button>
+            ) : null}
+          </div>
+
+          <div className="rmc-surface overflow-x-auto rounded-2xl">
+            <table className="w-full min-w-[560px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                  <th className="p-3">Member ID</th>
+                  <th className="p-3">Name</th>
+                  <th className="p-3">Email</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3">KYC</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {users.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-4 text-center text-[var(--text-muted)]">
+                      No user records loaded.
+                    </td>
+                  </tr>
+                ) : (
+                  users.map((u) => (
+                    <tr key={u.user_id}>
+                      <td className="p-3 font-mono">{u.member_code}</td>
+                      <td className="p-3 font-semibold">{u.full_name}</td>
+                      <td className="p-3">{u.email || "-"}</td>
+                      <td className="p-3">{u.account_status}</td>
+                      <td className="p-3">{u.kyc_status}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : null}
 
-      {/* Campaign creation form (~300 licensed ImageKit video URLs) */}
-      <form
-        onSubmit={handleCreateCampaign}
-        className="rmc-surface mb-5 space-y-3 rounded-3xl p-4"
-      >
-        <div className="flex items-center gap-2">
-          <Plus className="h-4 w-4 text-[#00D5E8]" />
-          <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
-            Add Video Campaign (ImageKit URL)
-          </h2>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            type="text"
-            required
-            value={sponsorName}
-            onChange={(e) => setSponsorName(e.target.value)}
-            placeholder="Sponsor name"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-          />
-          <input
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Campaign title"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-          />
-          <input
-            type="url"
-            value={videoUrl}
-            onChange={(e) => setVideoUrl(e.target.value)}
-            placeholder="https://ik.imagekit.io/.../video.mp4"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] sm:col-span-2"
-          />
-          <input
-            type="text"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            placeholder="Category"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-          />
-          <select
-            value={requiredPlanId}
-            onChange={(e) => setRequiredPlanId(e.target.value)}
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-xs text-[var(--text-primary)]"
-          >
-            <option value="">Open to all members</option>
-            {PROPOSED_MEMBERSHIP_PLANS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.id} — {p.name}
-              </option>
-            ))}
-          </select>
-          <input
-            type="number"
-            min={0}
-            value={rewardRupees}
-            onChange={(e) => setRewardRupees(e.target.value)}
-            placeholder="Reward (INR)"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-          />
-          <input
-            type="number"
-            min={0}
-            value={budgetRupees}
-            onChange={(e) => setBudgetRupees(e.target.value)}
-            placeholder="Total budget (INR)"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-          />
-        </div>
-
-        {campMsg ? <p className="m-0 text-xs text-[#00D5E8]">{campMsg}</p> : null}
-
-        <button
-          type="submit"
-          className="rmc-gradient-btn rounded-xl px-4 py-2 text-xs font-semibold"
+      {tab === "campaigns" ? (
+        <form
+          onSubmit={handleCreateCampaign}
+          className="rmc-surface space-y-3 rounded-3xl p-4"
         >
-          Save Draft Campaign
-        </button>
-      </form>
+          <div className="flex items-center gap-2">
+            <Plus className="h-4 w-4 text-[#00D5E8]" />
+            <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
+              Add Video Campaign (ImageKit URL)
+            </h2>
+          </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {sections.map((sec) => {
-          const Icon = sec.icon;
-          return (
-            <div key={sec.title} className="rmc-surface rounded-2xl p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--icon-tile-bg)] text-[#00D5E8]">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
-                    {sec.title}
-                  </h2>
-                </div>
-                <StatusPill label={sec.status} tone="gold" />
-              </div>
-              <p className="m-0 mt-2 text-xs text-[var(--text-secondary)]">
-                {sec.note}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              required
+              value={sponsorName}
+              onChange={(e) => setSponsorName(e.target.value)}
+              placeholder="Sponsor name"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            />
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Campaign title"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            />
+            <input
+              type="url"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="https://ik.imagekit.io/.../video.mp4"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] sm:col-span-2"
+            />
+            <input
+              type="text"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              placeholder="Category"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            />
+            <select
+              value={requiredPlanId}
+              onChange={(e) => setRequiredPlanId(e.target.value)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            >
+              <option value="">Open to all members</option>
+              {PROPOSED_MEMBERSHIP_PLANS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id} — {p.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={0}
+              value={rewardRupees}
+              onChange={(e) => setRewardRupees(e.target.value)}
+              placeholder="Reward (INR)"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            />
+            <input
+              type="number"
+              min={0}
+              value={budgetRupees}
+              onChange={(e) => setBudgetRupees(e.target.value)}
+              placeholder="Total budget (INR)"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            />
+          </div>
+
+          {campMsg ? <p className="m-0 text-xs text-[#00D5E8]">{campMsg}</p> : null}
+
+          <button
+            type="submit"
+            className="rmc-gradient-btn rounded-xl px-4 py-2 text-xs font-semibold"
+          >
+            Save Campaign
+          </button>
+        </form>
+      ) : null}
+
+      {tab === "audit" ? (
+        <div className="rmc-surface overflow-x-auto rounded-2xl">
+          <table className="w-full min-w-[480px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                <th className="p-3">Action</th>
+                <th className="p-3">Role</th>
+                <th className="p-3">Entity</th>
+                <th className="p-3">Time</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {auditLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="p-4 text-center text-[var(--text-muted)]">
+                    No audit log entries loaded.
+                  </td>
+                </tr>
+              ) : (
+                auditLogs.map((log) => (
+                  <tr key={log.id}>
+                    <td className="p-3 font-semibold">{log.action}</td>
+                    <td className="p-3">{log.actor_role || "-"}</td>
+                    <td className="p-3">{log.entity_type}</td>
+                    <td className="p-3">{formatDateTimeIN(log.created_at)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </AppShell>
   );
 }
