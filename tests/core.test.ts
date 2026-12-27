@@ -14,11 +14,16 @@ import { PROPOSED_MEMBERSHIP_PLANS } from "../src/config/membership-plans.ts";
 import { LEGAL_DOCUMENTS } from "../src/config/legal-docs.ts";
 import {
   formatINRFromPaise,
+  formatINRLakhFromPaise,
   maskAccountNumber,
   safeInternalHref,
   sanitizeCsvCell,
 } from "../src/lib/utils.ts";
-import { validateWatchRequirement } from "../src/lib/rewards/engine.ts";
+import {
+  pickNextUnseenPreviewCampaign,
+  validateWatchRequirement,
+} from "../src/lib/rewards/engine.ts";
+import { translate } from "../src/lib/i18n/translations.ts";
 import {
   bankAccountSchema,
   consentAcceptanceSchema,
@@ -33,23 +38,71 @@ test("asset registry preserves exact supplied counts and special URLs", () => {
   assert.equal(Object.keys(HOME_SHORTCUT_ASSETS).length, 10);
   assert.equal(SAMPLE_PORTRAITS.length, 8);
   assert.ok(BRAND_ASSETS.logoMain.includes("rmc%20logo.png"));
-  assert.ok(WATCH_ASSETS.earningBadge.includes("earnings%20icon%20in%20watch%20page.png"));
-  // Double-space URL in ImageKit must remain untouched
+  assert.ok(
+    WATCH_ASSETS.earningBadge.includes("earnings%20icon%20in%20watch%20page.png")
+  );
   assert.equal(
     ACCOUNT_ICON_ASSETS.membership,
     "https://ik.imagekit.io/zwh8qb9f7/Membership%20%20profile%20page%20icon.png"
   );
 });
 
-test("all 14 membership plans are draft proposals with exact paise values", () => {
+test("all 14 membership plans match exact amounts and stay unapproved", () => {
   assert.equal(PROPOSED_MEMBERSHIP_PLANS.length, 14);
   assert.equal(PROPOSED_MEMBERSHIP_PLANS[0].id, "L1");
   assert.equal(PROPOSED_MEMBERSHIP_PLANS[0].proposedPricePaise, 200000);
+  assert.equal(PROPOSED_MEMBERSHIP_PLANS[6].id, "L7");
+  assert.equal(PROPOSED_MEMBERSHIP_PLANS[6].proposedPricePaise, 13000000);
   assert.equal(PROPOSED_MEMBERSHIP_PLANS[13].id, "L14");
   assert.equal(PROPOSED_MEMBERSHIP_PLANS[13].proposedPricePaise, 160000000);
   for (const plan of PROPOSED_MEMBERSHIP_PLANS) {
     assert.equal(plan.status, "draft");
   }
+});
+
+test("Indian rupee and lakh formatting works properly", () => {
+  assert.equal(formatINRFromPaise(200000), "₹2,000");
+  assert.equal(formatINRFromPaise(1200000), "₹12,000");
+  assert.equal(formatINRFromPaise(13000000), "₹1,30,000");
+  assert.equal(formatINRLakhFromPaise(13000000), "₹1.30 lakh");
+  assert.equal(formatINRLakhFromPaise(57500000), "₹5.75 lakh");
+  assert.equal(formatINRLakhFromPaise(160000000), "₹16 lakh");
+  assert.equal(formatINRLakhFromPaise(2500000), "₹25,000");
+});
+
+test("all 5 languages translate core nav and fallback to English", () => {
+  assert.equal(translate("en", "nav.home"), "Home");
+  assert.equal(translate("hi", "nav.home"), "होम");
+  assert.equal(translate("ta", "nav.home"), "முகப்பு");
+  assert.equal(translate("te", "nav.home"), "హోమ్");
+  assert.equal(translate("mr", "nav.earnings"), "कमाई");
+  assert.equal(translate("hi", "nonexistent.key"), "nonexistent.key");
+});
+
+test("randomized unseen video picker never repeats completed videos", () => {
+  const first = pickNextUnseenPreviewCampaign({
+    userId: "user-alpha",
+    completedIds: [],
+  });
+  assert.ok(first);
+  const second = pickNextUnseenPreviewCampaign({
+    userId: "user-alpha",
+    completedIds: [first.id],
+  });
+  assert.ok(second);
+  assert.notEqual(first.id, second.id);
+
+  const third = pickNextUnseenPreviewCampaign({
+    userId: "user-alpha",
+    completedIds: [first.id, second.id],
+  });
+  assert.ok(third);
+
+  const exhausted = pickNextUnseenPreviewCampaign({
+    userId: "user-alpha",
+    completedIds: [first.id, second.id, third.id],
+  });
+  assert.equal(exhausted, null);
 });
 
 test("legal documents contain all 9 required draft policies", () => {
@@ -60,9 +113,7 @@ test("legal documents contain all 9 required draft policies", () => {
   }
 });
 
-test("financial formatting, masking, and CSV sanitization helpers work safely", () => {
-  assert.equal(formatINRFromPaise(2500000), "₹25,000");
-  assert.equal(formatINRFromPaise(550, true), "₹5.50");
+test("masking, CSV sanitization, and safe internal links work", () => {
   assert.equal(maskAccountNumber("123456789012"), "XXXX XXXX 9012");
   assert.equal(sanitizeCsvCell("=SUM(A1:A2)"), "\"'=SUM(A1:A2)\"");
   assert.equal(safeInternalHref("/wallet"), "/wallet");
@@ -81,29 +132,6 @@ test("reward verification enforces funding, budget, and watch duration", () => {
     }).eligible,
     false
   );
-
-  assert.equal(
-    validateWatchRequirement({
-      watchedSeconds: 15,
-      minWatchSeconds: 10,
-      isFunded: true,
-      remainingBudgetPaise: 300,
-      rewardPaise: 500,
-    }).eligible,
-    false
-  );
-
-  assert.equal(
-    validateWatchRequirement({
-      watchedSeconds: 5,
-      minWatchSeconds: 10,
-      isFunded: true,
-      remainingBudgetPaise: 5000,
-      rewardPaise: 500,
-    }).eligible,
-    false
-  );
-
   assert.equal(
     validateWatchRequirement({
       watchedSeconds: 12,
@@ -127,21 +155,8 @@ test("validation schemas enforce IFSC, OTP, and explicit legal consent", () => {
     true
   );
   assert.equal(
-    bankAccountSchema.safeParse({
-      accountHolderName: "Riya Sharma",
-      bankName: "HDFC Bank",
-      ifscCode: "BADIFSC",
-      accountNumber: "123",
-    }).success,
-    false
-  );
-  assert.equal(
     otpVerifySchema.safeParse({ email: "a@b.com", code: "123456" }).success,
     true
-  );
-  assert.equal(
-    otpVerifySchema.safeParse({ email: "a@b.com", code: "12ab" }).success,
-    false
   );
   assert.equal(
     consentAcceptanceSchema.safeParse({

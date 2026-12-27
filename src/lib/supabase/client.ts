@@ -1,7 +1,7 @@
 "use client";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { getFirebaseClientAuth } from "@/lib/firebase/client";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export function isSupabaseClientConfigured(): boolean {
   return Boolean(
@@ -10,21 +10,20 @@ export function isSupabaseClientConfigured(): boolean {
   );
 }
 
-/**
- * Creates a browser Supabase client that forwards the Firebase ID token
- * using Supabase third-party auth integration so RLS evaluates `auth.jwt()->>'sub'`.
- */
-export function createSupabaseBrowserClient(): SupabaseClient | null {
-  if (!isSupabaseClientConfigured()) return null;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+let cachedClient: SupabaseClient | null = null;
 
-  return createClient(url, key, {
-    accessToken: async () => {
-      const auth = getFirebaseClientAuth();
-      const user = auth?.currentUser;
-      if (!user) return null;
-      return user.getIdToken();
-    },
-  });
+/**
+ * Supabase-only browser client with persistent Auth sessions.
+ */
+export function getSupabaseBrowserClient(): SupabaseClient | null {
+  if (typeof window === "undefined" || !isSupabaseClientConfigured()) {
+    return null;
+  }
+  if (!cachedClient) {
+    cachedClient = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    );
+  }
+  return cachedClient;
 }

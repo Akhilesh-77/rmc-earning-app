@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckCheck } from "lucide-react";
+import { BellRing, CheckCheck } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProviders";
 import {
@@ -14,13 +14,19 @@ import { BRAND_ASSETS } from "@/config/assets";
 import { formatDateTimeIN, safeInternalHref } from "@/lib/utils";
 
 export default function NotificationsPage() {
-  const { notifications, markNotificationRead, markAllNotificationsRead } =
-    useApp();
+  const {
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    pushPermission,
+    requestPushPermission,
+    t,
+  } = useApp();
 
   return (
     <AppShell>
       <PageTitleBar
-        title="Notifications"
+        title={t("header.notifications")}
         backHref="/home"
         rightSlot={
           <button
@@ -33,6 +39,24 @@ export default function NotificationsPage() {
           </button>
         }
       />
+
+      {pushPermission !== "granted" && pushPermission !== "unsupported" ? (
+        <div className="rmc-surface-elevated mb-4 flex items-center justify-between gap-3 rounded-2xl p-3.5 text-xs">
+          <div className="flex items-center gap-2.5">
+            <BellRing className="h-5 w-5 shrink-0 text-[#00D5E8]" />
+            <span className="text-[var(--text-primary)]">
+              Enable browser push alerts for new campaigns and notices.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void requestPushPermission()}
+            className="rmc-gradient-btn shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold"
+          >
+            Enable
+          </button>
+        </div>
+      ) : null}
 
       {notifications.length === 0 ? (
         <EmptyStateCard

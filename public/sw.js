@@ -2,7 +2,7 @@
  * Security rule: NEVER cache wallet balances, payment records, KYC,
  * withdrawal statuses, or authenticated API responses.
  */
-const CACHE_NAME = "rmc-shell-v1";
+const CACHE_NAME = "rmc-shell-v2";
 const STATIC_ASSETS = ["/offline.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -33,11 +33,50 @@ self.addEventListener("message", (event) => {
   }
 });
 
+// Web Push notification handler
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "RMC Earning App",
+    body: "You have a new update.",
+    url: "/notifications",
+  };
+  try {
+    if (event.data) {
+      payload = { ...payload, ...event.data.json() };
+    }
+  } catch {
+    if (event.data) payload.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "https://ik.imagekit.io/zwh8qb9f7/rmc%20round%20logo.png",
+      badge: "https://ik.imagekit.io/zwh8qb9f7/rmc%20round%20logo.png",
+      data: { url: payload.url || "/notifications" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/home";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Never cache non-GET requests or API / sensitive endpoints
   if (
     request.method !== "GET" ||
     url.pathname.startsWith("/api/") ||
@@ -49,7 +88,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigation requests: network-first with offline fallback
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(async () => {
@@ -66,7 +104,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static images/icons from ImageKit or _next/static: stale-while-revalidate
   if (
     url.origin === self.location.origin &&
     url.pathname.startsWith("/_next/static/")

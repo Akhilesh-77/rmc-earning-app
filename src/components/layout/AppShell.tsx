@@ -23,6 +23,7 @@ export function AppShell({
     applyPwaUpdate,
     showInstallHelp,
     setShowInstallHelp,
+    t,
   } = useApp();
 
   return (
@@ -32,20 +33,20 @@ export function AppShell({
       {!isOnline ? (
         <div className="flex items-center justify-center gap-2 bg-amber-500/20 px-4 py-1.5 text-xs font-medium text-[#FFD447]">
           <WifiOff className="h-3.5 w-3.5" />
-          <span>Offline. Balances and payments require a connection.</span>
+          <span>{t("system.offline")}</span>
         </div>
       ) : null}
 
       {pwaUpdateReady ? (
         <div className="flex items-center justify-center gap-3 bg-cyan-500/20 px-4 py-1.5 text-xs font-medium text-[var(--text-primary)]">
-          <span>A new app version is ready.</span>
+          <span>{t("system.updateReady")}</span>
           <button
             type="button"
             onClick={applyPwaUpdate}
             className="inline-flex items-center gap-1 rounded-lg bg-[#00D5E8] px-2.5 py-0.5 text-[11px] font-bold text-[#171B27]"
           >
             <RefreshCw className="h-3 w-3" />
-            Update
+            {t("system.update")}
           </button>
         </div>
       ) : null}

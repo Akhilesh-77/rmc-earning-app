@@ -18,17 +18,17 @@ html[data-theme="dark"] {
   --bg-canvas: #171b27;
   --bg-surface: rgba(29, 34, 54, 0.88);
   --bg-surface-solid: #1d2236;
-  --bg-surface-elevated: rgba(41, 30, 74, 0.82);
+  --bg-surface-elevated: rgba(41, 30, 74, 0.86);
   --bg-subtle: rgba(255, 255, 255, 0.05);
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-accent: rgba(0, 213, 232, 0.34);
-  --border-gold: rgba(255, 212, 71, 0.42);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-accent: rgba(0, 213, 232, 0.36);
+  --border-gold: rgba(255, 212, 71, 0.48);
   --text-primary: #f6f8ff;
-  --text-secondary: #b7c0d8;
-  --text-muted: #8b95b3;
-  --nav-bg: rgba(17, 21, 33, 0.94);
-  --header-bg: rgba(17, 21, 33, 0.92);
-  --page-glow: radial-gradient(circle at 12% 0%, rgba(22, 139, 255, 0.2), transparent 42%),
+  --text-secondary: #c1cae0;
+  --text-muted: #939dba;
+  --nav-bg: rgba(17, 21, 33, 0.95);
+  --header-bg: rgba(17, 21, 33, 0.94);
+  --page-glow: radial-gradient(circle at 12% 0%, rgba(22, 139, 255, 0.22), transparent 42%),
     radial-gradient(circle at 90% 8%, rgba(217, 70, 239, 0.18), transparent 40%),
     radial-gradient(circle at 50% 100%, rgba(0, 213, 232, 0.1), transparent 45%);
   --shadow-card: 0 12px 30px rgba(4, 7, 18, 0.45);
@@ -43,20 +43,45 @@ html[data-theme="light"] {
   --bg-surface-solid: #ffffff;
   --bg-surface-elevated: #f0f4ff;
   --bg-subtle: #edf1fa;
-  --border-subtle: rgba(23, 27, 39, 0.1);
-  --border-accent: rgba(22, 139, 255, 0.28);
-  --border-gold: rgba(246, 170, 54, 0.48);
+  --border-subtle: rgba(23, 27, 39, 0.11);
+  --border-accent: rgba(22, 139, 255, 0.3);
+  --border-gold: rgba(246, 170, 54, 0.5);
   --text-primary: #141928;
-  --text-secondary: #3f4a63;
-  --text-muted: #66708a;
-  --nav-bg: rgba(255, 255, 255, 0.96);
-  --header-bg: rgba(255, 255, 255, 0.95);
+  --text-secondary: #3b465f;
+  --text-muted: #606b85;
+  --nav-bg: rgba(255, 255, 255, 0.97);
+  --header-bg: rgba(255, 255, 255, 0.96);
   --page-glow: radial-gradient(circle at 10% 0%, rgba(0, 213, 232, 0.12), transparent 40%),
     radial-gradient(circle at 92% 4%, rgba(236, 72, 153, 0.1), transparent 38%),
     radial-gradient(circle at 50% 100%, rgba(22, 139, 255, 0.08), transparent 42%);
   --shadow-card: 0 8px 24px rgba(23, 27, 39, 0.07);
   --icon-tile-bg: #f6f8fd;
   --color-scheme: light;
+}
+
+/* Global typography font-family preference */
+html[data-font="default"] body {
+  font-family: var(--font-inter), system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+html[data-font="arial"] body {
+  font-family: Arial, Helvetica, sans-serif;
+}
+html[data-font="times"] body {
+  font-family: "Times New Roman", Times, Georgia, serif;
+}
+
+/* Global text size preference (slightly larger baseline for readability) */
+html[data-text-size="small"] {
+  font-size: 14.5px;
+}
+html[data-text-size="medium"] {
+  font-size: 16.5px;
+}
+html[data-text-size="large"] {
+  font-size: 18px;
+}
+html[data-text-size="xlarge"] {
+  font-size: 19.5px;
 }
 
 * {
@@ -104,7 +129,7 @@ body {
 .rmc-gold-btn {
   background: linear-gradient(95deg, #ffd447 0%, #f6aa36 100%);
   color: #171b27;
-  box-shadow: 0 6px 18px rgba(246, 170, 54, 0.26);
+  box-shadow: 0 6px 18px rgba(246, 170, 54, 0.28);
 }
 
 .rmc-gradient-text {
@@ -119,6 +144,27 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Subtle animated border highlight for Add Levels / Upgrade Levels */
+@keyframes rmc-border-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.rmc-animated-ring {
+  padding: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #ffd447, #00d5e8, #ec4899, #168bff, #ffd447);
+  background-size: 300% 300%;
+  animation: rmc-border-shift 4.5s ease infinite;
 }
 
 .rmc-safe-bottom {
@@ -157,7 +203,7 @@ body {
     transform: scale(1);
   }
   45% {
-    transform: scale(1.35);
+    transform: scale(1.38);
   }
   100% {
     transform: scale(1);
@@ -168,14 +214,34 @@ body {
   animation: rmc-heart-pop 0.35s ease;
 }
 
+@keyframes rmc-heart-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+.animate-rmc-heart-burst {
+  animation: rmc-heart-burst 0.7s ease forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-rmc-ticker,
-  .animate-rmc-heart {
+  .animate-rmc-heart,
+  .animate-rmc-heart-burst,
+  .rmc-animated-ring {
     animation: none;
   }
 }
 
-/* Recharts readable tooltip override */
 .recharts-default-tooltip {
   background: var(--bg-surface-solid) !important;
   border: 1px solid var(--border-accent) !important;

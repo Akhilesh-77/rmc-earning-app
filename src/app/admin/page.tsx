@@ -3,11 +3,13 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  BellRing,
   FileText,
   Film,
   LifeBuoy,
   Lock,
   Megaphone,
+  Plus,
   ShieldAlert,
   Users,
   Wallet,
@@ -36,16 +38,30 @@ interface AdminOverviewResponse {
 }
 
 export default function AdminDashboardPage() {
-  const { isAuthenticated, getIdToken } = useApp();
+  const { isAuthenticated, getAccessToken } = useApp();
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  // Campaign creation form state (supports ~300 licensed ImageKit video URLs)
+  const [sponsorName, setSponsorName] = useState("");
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("General Brand Clips");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [rewardRupees, setRewardRupees] = useState("5");
+  const [budgetRupees, setBudgetRupees] = useState("5000");
+  const [requiredPlanId, setRequiredPlanId] = useState("");
+  const [campMsg, setCampMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      const token = await getIdToken();
+      const token = await getAccessToken();
       if (!token) {
-        if (active) setAuthError("Admin sign-in required. Unauthorized users cannot access /admin APIs.");
+        if (active) {
+          setAuthError(
+            "Admin sign-in required via Supabase Auth. Unauthorized users cannot access /admin APIs."
+          );
+        }
         return;
       }
       const res = await fetch("/api/admin/overview", {
@@ -68,32 +84,66 @@ export default function AdminDashboardPage() {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, getIdToken]);
+  }, [isAuthenticated, getAccessToken]);
+
+  const handleCreateCampaign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCampMsg(null);
+    const token = await getAccessToken();
+    const res = await fetch("/api/admin/campaigns", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        sponsorName,
+        title,
+        description: `${sponsorName} licensed video campaign`,
+        category,
+        videoUrl,
+        rewardPaise: Math.max(0, Math.round(Number(rewardRupees || 0) * 100)),
+        totalBudgetPaise: Math.max(0, Math.round(Number(budgetRupees || 0) * 100)),
+        requiredPlanId: requiredPlanId || null,
+        status: "draft",
+        isFunded: false,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setCampMsg(data.error || "Could not create campaign.");
+      return;
+    }
+    setCampMsg(`Created campaign: ${data.campaign?.title || title}`);
+    setSponsorName("");
+    setTitle("");
+    setVideoUrl("");
+  };
 
   const sections = [
     {
       title: "Users & KYC",
       icon: Users,
-      note: "Search members, verify documents, suspend with documented audit reason.",
+      note: "Search members, verify documents, suspend with audit reason.",
       status: "RBAC protected",
     },
     {
       title: "Membership Plans (L1–L14)",
       icon: ShieldAlert,
-      note: `${PROPOSED_MEMBERSHIP_PLANS.length} plans currently in draft status. Live sales locked.`,
-      status: "Draft locked",
+      note: `${PROPOSED_MEMBERSHIP_PLANS.length} plans marked Coming soon until approved.`,
+      status: "Sale locked",
     },
     {
-      title: "Campaigns & Video Budget",
+      title: "Campaign Budget & Video Engine",
       icon: Film,
-      note: "Create sponsor campaigns, upload licensed clips, fund budgets before rewards.",
+      note: "Randomized unseen video assignment via Supabase RPC (~300+ clips).",
       status: "Budget enforced",
     },
     {
       title: "Financial Operations",
       icon: Wallet,
-      note: "Reconcile payments, review withdrawals, create auditable adjustments only.",
-      status: "Append-only ledger",
+      note: "Authorised PhonePe/UPI merchant webhook & append-only ledgers.",
+      status: "Sandbox",
     },
     {
       title: "Announcements",
@@ -102,15 +152,21 @@ export default function AdminDashboardPage() {
       status: "Ready",
     },
     {
+      title: "Push Notifications",
+      icon: BellRing,
+      note: "Web Push subscriptions stored in push_subscriptions table.",
+      status: "VAPID ready",
+    },
+    {
       title: "Legal Documents",
       icon: FileText,
-      note: "Publish versioned agreements with SHA-256 hashes and acceptance logs.",
+      note: "Versioned agreements with SHA-256 hash acceptance logs.",
       status: "v0.1-draft",
     },
     {
       title: "Support Tickets",
       icon: LifeBuoy,
-      note: "Respond, assign staff, escalate, and update ticket statuses.",
+      note: "Respond, assign staff, escalate, and update statuses.",
       status: "Ready",
     },
   ];
@@ -157,7 +213,9 @@ export default function AdminDashboardPage() {
             { label: "Open tickets", val: overview.counts.openTickets },
           ].map((kpi) => (
             <div key={kpi.label} className="rmc-surface rounded-2xl p-3">
-              <p className="m-0 text-[11px] text-[var(--text-muted)]">{kpi.label}</p>
+              <p className="m-0 text-[11px] text-[var(--text-muted)]">
+                {kpi.label}
+              </p>
               <p className="m-0 mt-1 text-xl font-extrabold text-[var(--text-primary)]">
                 {kpi.val}
               </p>
@@ -165,6 +223,89 @@ export default function AdminDashboardPage() {
           ))}
         </div>
       ) : null}
+
+      {/* Campaign creation form (~300 licensed ImageKit video URLs) */}
+      <form
+        onSubmit={handleCreateCampaign}
+        className="rmc-surface mb-5 space-y-3 rounded-3xl p-4"
+      >
+        <div className="flex items-center gap-2">
+          <Plus className="h-4 w-4 text-[#00D5E8]" />
+          <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
+            Add Video Campaign (ImageKit URL)
+          </h2>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input
+            type="text"
+            required
+            value={sponsorName}
+            onChange={(e) => setSponsorName(e.target.value)}
+            placeholder="Sponsor name"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+          />
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Campaign title"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+          />
+          <input
+            type="url"
+            value={videoUrl}
+            onChange={(e) => setVideoUrl(e.target.value)}
+            placeholder="https://ik.imagekit.io/.../video.mp4"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] sm:col-span-2"
+          />
+          <input
+            type="text"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="Category"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+          />
+          <select
+            value={requiredPlanId}
+            onChange={(e) => setRequiredPlanId(e.target.value)}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-xs text-[var(--text-primary)]"
+          >
+            <option value="">Open to all members</option>
+            {PROPOSED_MEMBERSHIP_PLANS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.id} — {p.name}
+              </option>
+            ))}
+          </select>
+          <input
+            type="number"
+            min={0}
+            value={rewardRupees}
+            onChange={(e) => setRewardRupees(e.target.value)}
+            placeholder="Reward (INR)"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+          />
+          <input
+            type="number"
+            min={0}
+            value={budgetRupees}
+            onChange={(e) => setBudgetRupees(e.target.value)}
+            placeholder="Total budget (INR)"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+          />
+        </div>
+
+        {campMsg ? <p className="m-0 text-xs text-[#00D5E8]">{campMsg}</p> : null}
+
+        <button
+          type="submit"
+          className="rmc-gradient-btn rounded-xl px-4 py-2 text-xs font-semibold"
+        >
+          Save Draft Campaign
+        </button>
+      </form>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {sections.map((sec) => {

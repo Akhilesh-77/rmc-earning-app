@@ -13,7 +13,7 @@ import type {
 } from "@/types/domain";
 
 /**
- * Clearly labelled preview/empty-state records used ONLY when Firebase/Supabase
+ * Clearly labelled preview/empty-state records used ONLY when Supabase
  * credentials have not been connected locally.
  *
  * IMPORTANT: No fabricated real member earnings, testimonials, or fake payout receipts.
@@ -81,7 +81,7 @@ export const PREVIEW_ANNOUNCEMENTS: AnnouncementItem[] = [
     id: "ann-preview-1",
     title: "Preview Mode Active",
     summary: "Membership sales, coin conversion, and live payouts remain disabled.",
-    body: "You are viewing the RMC Earning App interface in preview mode. All 14 membership plans (L1–L14) are draft proposals pending legal, service, and payment approval. Connect Firebase and Supabase credentials in .env.local to enable live member records.",
+    body: "You are viewing the RMC Earning App interface in preview mode. Membership plans L1–L14 show as Coming soon while funding and legal checks finish. Connect Supabase credentials in Vercel or .env.local to enable live member records.",
     priority: "urgent",
     requiresAcknowledgement: true,
     startsAt: "2026-12-28T00:00:00.000Z",

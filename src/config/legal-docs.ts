@@ -70,7 +70,7 @@ export const LEGAL_DOCUMENTS: LegalDocumentDefinition[] = [
     isRequiredForSignup: true,
     isDraft: true,
     summary:
-      "Explains what data RMC collects, how Firebase Auth and Supabase protect it, and how to request data export or account deletion.",
+      "Explains what data RMC collects, how Supabase Auth and PostgreSQL protect it, and how to request data export or account deletion.",
     sections: [
       {
         heading: "1. Data we collect",
@@ -78,7 +78,7 @@ export const LEGAL_DOCUMENTS: LegalDocumentDefinition[] = [
       },
       {
         heading: "2. How we protect data",
-        body: "Authentication runs on Firebase Auth. Records live in Supabase PostgreSQL protected by Row Level Security. Bank account numbers are masked and private keys remain server-side.",
+        body: "Authentication and records run on Supabase Auth and PostgreSQL protected by Row Level Security. Bank account numbers are masked and private keys remain server-side.",
       },
       {
         heading: "3. Your rights",

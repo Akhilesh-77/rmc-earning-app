@@ -29,11 +29,10 @@ Persistent rules for all contributors and coding agents working on the RMC Earni
 
 ## 4. Architecture & Data Boundaries
 - Frontend: Next.js App Router, React, TypeScript, Tailwind CSS.
-- Auth: Firebase Authentication (Google sign-in + server-backed Email OTP). No SMS OTP. No Firestore or Realtime Database.
-- Database: Supabase PostgreSQL with Firebase configured as a third-party auth provider.
-- Firebase UIDs are strings: always store them in `TEXT` columns, never `UUID`.
-- RLS policies identify users with `auth.jwt()->>'sub'`.
-- Server-only secrets (`SUPABASE_SERVICE_ROLE_KEY`, `FIREBASE_ADMIN_*`, `IMAGEKIT_PRIVATE_KEY`, `EMAIL_PROVIDER_API_KEY`, `PAYMENT_PROVIDER_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET`) must never be imported into client components or prefixed with `NEXT_PUBLIC_`.
+- Auth: Supabase Auth ONLY (Google OAuth + Email / Email OTP + password recovery). Firebase dependencies are removed. No Firestore or Realtime Database.
+- Database: Supabase PostgreSQL with Row Level Security (`auth.uid()::text`).
+- User IDs remain `TEXT` columns for backward compatibility with existing records.
+- Server-only secrets (`SUPABASE_SERVICE_ROLE_KEY`, `IMAGEKIT_PRIVATE_KEY`, `VAPID_PRIVATE_KEY`, `PAYMENT_PROVIDER_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET`, `OTP_HASH_SECRET`) must never be imported into client components or prefixed with `NEXT_PUBLIC_`.
 
 ## 5. Financial Integrity & Legal Guardrails
 - Store all INR amounts in integer **paise** (`bigint` / integer) to avoid floating-point errors. Format for display using `Intl.NumberFormat('en-IN')`.

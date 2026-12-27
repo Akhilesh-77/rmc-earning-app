@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
-import { verifyFirebaseIdToken } from "@/lib/firebase/admin";
-import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  getSupabaseAdminClient,
+  getSupabaseAnonServerClient,
+} from "@/lib/supabase/server";
 import type { AdminRole } from "@/types/domain";
 
 export interface AuthenticatedContext {
@@ -19,7 +21,8 @@ export function getAdminAllowlistEmails(): string[] {
 }
 
 /**
- * Resolves the authenticated caller from Firebase Bearer token or HttpOnly session cookie.
+ * Resolves the authenticated caller strictly from Supabase Auth JWT
+ * (Authorization Bearer token or HttpOnly `rmc_sb_token` cookie).
  * Never trusts client-supplied user IDs.
  */
 export async function getRequestUser(
@@ -29,18 +32,20 @@ export async function getRequestUser(
   const bearer = authHeader?.startsWith("Bearer ")
     ? authHeader.slice(7).trim()
     : null;
-  const cookieToken = request.cookies.get("rmc_session")?.value || null;
+  const cookieToken = request.cookies.get("rmc_sb_token")?.value || null;
   const token = bearer || cookieToken;
-
   if (!token) return null;
 
-  const decoded = await verifyFirebaseIdToken(token);
-  if (!decoded) return null;
+  const client = getSupabaseAdminClient() || getSupabaseAnonServerClient();
+  if (!client) return null;
+
+  const { data, error } = await client.auth.getUser(token);
+  if (error || !data?.user) return null;
 
   return {
-    uid: decoded.uid,
-    email: (decoded.email || "").toLowerCase(),
-    emailVerified: Boolean(decoded.email_verified),
+    uid: data.user.id,
+    email: (data.user.email || "").toLowerCase(),
+    emailVerified: Boolean(data.user.email_confirmed_at),
     isDemoSession: false,
   };
 }

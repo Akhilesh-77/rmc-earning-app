@@ -5,24 +5,31 @@ import { spawnSync } from "node:child_process";
 /**
  * Builds a static frontend preview into ./out for GitHub Pages.
  *
- * GitHub Pages cannot execute Next.js server-side API route handlers,
- * so this script temporarily moves src/app/api out of the way for the
- * static export and always restores it afterwards.
+ * GitHub Pages cannot execute Next.js server-side route handlers, so this
+ * script temporarily moves src/app/api and src/app/auth/callback out of the
+ * way during static export and always restores them in `finally`.
  */
 const root = process.cwd();
-const apiDir = path.join(root, "src", "app", "api");
-const backupDir = path.join(root, ".api-gh-pages-backup");
 const outDir = path.join(root, "out");
-
-const hasApi = fs.existsSync(apiDir);
+const dynamicDirs = [
+  {
+    src: path.join(root, "src", "app", "api"),
+    bak: path.join(root, ".api-gh-pages-backup"),
+  },
+  {
+    src: path.join(root, "src", "app", "auth", "callback"),
+    bak: path.join(root, ".auth-callback-gh-pages-backup"),
+  },
+];
 
 try {
-  if (fs.existsSync(backupDir)) {
-    throw new Error("Backup directory .api-gh-pages-backup already exists. Inspect before running.");
-  }
-
-  if (hasApi) {
-    fs.renameSync(apiDir, backupDir);
+  for (const item of dynamicDirs) {
+    if (fs.existsSync(item.bak)) {
+      throw new Error(`Backup directory already exists: ${item.bak}`);
+    }
+    if (fs.existsSync(item.src)) {
+      fs.renameSync(item.src, item.bak);
+    }
   }
 
   const nextBin = path.join(
@@ -48,7 +55,6 @@ try {
   } else {
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, ".nojekyll"), "");
-    // Ensure root index.html redirects cleanly to ./home/ on static hosts
     const redirectHtml = `<!doctype html>
 <html lang="en">
   <head>
@@ -65,7 +71,9 @@ try {
     console.log("GitHub Pages static export ready in ./out");
   }
 } finally {
-  if (fs.existsSync(backupDir) && !fs.existsSync(apiDir)) {
-    fs.renameSync(backupDir, apiDir);
+  for (const item of dynamicDirs) {
+    if (fs.existsSync(item.bak) && !fs.existsSync(item.src)) {
+      fs.renameSync(item.bak, item.src);
+    }
   }
 }

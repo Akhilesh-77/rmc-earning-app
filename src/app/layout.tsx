@@ -33,14 +33,24 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeInitScript = `
+const initScript = `
 (function(){
   try {
     var t = localStorage.getItem('rmc_theme');
     if (t !== 'light' && t !== 'dark') t = 'dark';
     document.documentElement.setAttribute('data-theme', t);
+    var f = localStorage.getItem('rmc_font');
+    if (f !== 'default' && f !== 'arial' && f !== 'times') f = 'default';
+    document.documentElement.setAttribute('data-font', f);
+    var s = localStorage.getItem('rmc_text_size');
+    if (s !== 'small' && s !== 'medium' && s !== 'large' && s !== 'xlarge') s = 'medium';
+    document.documentElement.setAttribute('data-text-size', s);
+    var l = localStorage.getItem('rmc_lang');
+    if (l) document.documentElement.setAttribute('lang', l);
   } catch(e) {
     document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-font', 'default');
+    document.documentElement.setAttribute('data-text-size', 'medium');
   }
 })();
 `;
@@ -51,9 +61,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="dark"
+      data-font="default"
+      data-text-size="medium"
+      suppressHydrationWarning
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: initScript }} />
       </head>
       <body className={`${inter.variable} font-sans antialiased`}>
         <AppProviders>{children}</AppProviders>

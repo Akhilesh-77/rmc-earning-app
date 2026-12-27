@@ -8,9 +8,13 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { onAuthStateChanged, signOut as firebaseSignOut, type User } from "firebase/auth";
-import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
+import type { User } from "@supabase/supabase-js";
+import {
+  getSupabaseBrowserClient,
+  isSupabaseClientConfigured,
+} from "@/lib/supabase/client";
 import type { LanguageCode } from "@/config/site";
+import { translate } from "@/lib/i18n/translations";
 import {
   EMPTY_BANK_ACCOUNTS,
   EMPTY_REWARD_LEDGER,
@@ -30,7 +34,9 @@ import type {
   WithdrawalRequestItem,
 } from "@/types/domain";
 
-type Theme = "dark" | "light";
+export type Theme = "dark" | "light";
+export type FontFamilyPref = "default" | "arial" | "times";
+export type TextSizePref = "small" | "medium" | "large" | "xlarge";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -43,14 +49,22 @@ interface AppContextValue {
   setTheme: (theme: Theme) => void;
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
+  t: (key: string) => string;
+  fontFamily: FontFamilyPref;
+  setFontFamily: (font: FontFamilyPref) => void;
+  textSize: TextSizePref;
+  setTextSize: (size: TextSizePref) => void;
   isOnline: boolean;
-  firebaseReady: boolean;
+  supabaseReady: boolean;
   authLoading: boolean;
-  firebaseUser: User | null;
+  supabaseUser: User | null;
   profile: UserProfile;
   isAuthenticated: boolean;
   signOut: () => Promise<void>;
-  getIdToken: () => Promise<string | null>;
+  getAccessToken: () => Promise<string | null>;
+  // Push notifications
+  pushPermission: NotificationPermission | "unsupported";
+  requestPushPermission: () => Promise<NotificationPermission | "unsupported">;
   // PWA install & update
   canInstallPwa: boolean;
   promptInstallPwa: () => Promise<"installed" | "dismissed" | "unsupported">;
@@ -58,7 +72,7 @@ interface AppContextValue {
   setShowInstallHelp: (open: boolean) => void;
   pwaUpdateReady: boolean;
   applyPwaUpdate: () => void;
-  // Local interactive preview state (never claims fake live payouts)
+  // Local/preview synced state
   announcements: AnnouncementItem[];
   acknowledgedAnnouncementIds: string[];
   acknowledgeAnnouncement: (id: string) => void;
@@ -69,6 +83,8 @@ interface AppContextValue {
   toggleLikeCampaign: (id: string) => void;
   savedCampaignIds: string[];
   toggleSaveCampaign: (id: string) => void;
+  completedVideoIds: string[];
+  markVideoCompletedLocal: (id: string) => void;
   rewardLedger: RewardLedgerEntry[];
   addDemoLedgerEntry: (entry: RewardLedgerEntry) => void;
   bankAccounts: BankAccountSummary[];
@@ -83,12 +99,17 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
+  const supabaseReady = isSupabaseClientConfigured();
   const [theme, setThemeState] = useState<Theme>("dark");
   const [language, setLanguageState] = useState<LanguageCode>("en");
+  const [fontFamily, setFontFamilyState] = useState<FontFamilyPref>("default");
+  const [textSize, setTextSizeState] = useState<TextSizePref>("medium");
   const [isOnline, setIsOnline] = useState(true);
-  const firebaseReady = isFirebaseClientConfigured();
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(firebaseReady);
+  const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(supabaseReady);
+  const [pushPermission, setPushPermission] = useState<
+    NotificationPermission | "unsupported"
+  >("default");
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
@@ -102,6 +123,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   );
   const [likedCampaignIds, setLikedCampaignIds] = useState<string[]>([]);
   const [savedCampaignIds, setSavedCampaignIds] = useState<string[]>([]);
+  const [completedVideoIds, setCompletedVideoIds] = useState<string[]>([]);
   const [rewardLedger, setRewardLedger] =
     useState<RewardLedgerEntry[]>(EMPTY_REWARD_LEDGER);
   const [bankAccounts, setBankAccounts] =
@@ -110,7 +132,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     useState<WithdrawalRequestItem[]>(EMPTY_WITHDRAWALS);
   const [tickets, setTickets] = useState<SupportTicketItem[]>(EMPTY_TICKETS);
 
-  // Initialize theme & language from localStorage after mount (prevents SSR mismatch)
+  // Hydrate persisted preferences safely after mount
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       try {
@@ -118,12 +140,24 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         if (savedTheme === "light" || savedTheme === "dark") {
           setThemeState(savedTheme);
           document.documentElement.setAttribute("data-theme", savedTheme);
-        } else {
-          document.documentElement.setAttribute("data-theme", "dark");
         }
         const savedLang = localStorage.getItem("rmc_lang") as LanguageCode | null;
         if (savedLang && ["en", "hi", "ta", "te", "mr"].includes(savedLang)) {
           setLanguageState(savedLang);
+          document.documentElement.setAttribute("lang", savedLang);
+        }
+        const savedFont = localStorage.getItem("rmc_font") as FontFamilyPref | null;
+        if (savedFont && ["default", "arial", "times"].includes(savedFont)) {
+          setFontFamilyState(savedFont);
+          document.documentElement.setAttribute("data-font", savedFont);
+        }
+        const savedSize = localStorage.getItem("rmc_text_size") as TextSizePref | null;
+        if (
+          savedSize &&
+          ["small", "medium", "large", "xlarge"].includes(savedSize)
+        ) {
+          setTextSizeState(savedSize);
+          document.documentElement.setAttribute("data-text-size", savedSize);
         }
         const savedAck = localStorage.getItem("rmc_ack_announcements");
         if (savedAck) setAcknowledgedAnnouncementIds(JSON.parse(savedAck));
@@ -131,6 +165,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         if (savedBookmarks) setSavedCampaignIds(JSON.parse(savedBookmarks));
         const savedLikes = localStorage.getItem("rmc_liked_videos");
         if (savedLikes) setLikedCampaignIds(JSON.parse(savedLikes));
+        const savedCompleted = localStorage.getItem("rmc_completed_videos");
+        if (savedCompleted) setCompletedVideoIds(JSON.parse(savedCompleted));
+        if (typeof Notification !== "undefined") {
+          setPushPermission(Notification.permission);
+        } else {
+          setPushPermission("unsupported");
+        }
       } catch {
         // Ignore storage errors
       }
@@ -138,15 +179,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  // Online / offline status listener
+  // Online / offline status
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-    const id = window.requestAnimationFrame(() => {
-      setIsOnline(navigator.onLine);
-    });
+    const id = window.requestAnimationFrame(() => setIsOnline(navigator.onLine));
     return () => {
       window.cancelAnimationFrame(id);
       window.removeEventListener("online", onOnline);
@@ -154,32 +193,36 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Firebase Auth listener
+  // Supabase Auth listener (Supabase-only backend)
   useEffect(() => {
-    const auth = getFirebaseClientAuth();
-    if (!auth) {
-      return;
-    }
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    supabase.auth.getSession().then(({ data }) => {
+      setSupabaseUser(data.session?.user ?? null);
       setAuthLoading(false);
-      if (user) {
-        try {
-          const idToken = await user.getIdToken();
+    });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        setSupabaseUser(session?.user ?? null);
+        setAuthLoading(false);
+        if (session?.access_token) {
           await fetch("/api/auth/session", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ idToken }),
-          });
-        } catch {
-          // Session cookie sync optional when offline
+            body: JSON.stringify({ accessToken: session.access_token }),
+          }).catch(() => {});
         }
       }
-    });
-    return () => unsub();
+    );
+
+    return () => {
+      subscription.subscription.unsubscribe();
+    };
   }, []);
 
-  // PWA install prompt & service worker registration
+  // PWA install prompt & service worker
   useEffect(() => {
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -209,9 +252,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             });
           });
         })
-        .catch(() => {
-          // SW registration errors do not block app usage
-        });
+        .catch(() => {});
     }
 
     return () => {
@@ -224,9 +265,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     document.documentElement.setAttribute("data-theme", next);
     try {
       localStorage.setItem("rmc_theme", next);
-    } catch {
-      // ignore
-    }
+    } catch {}
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -235,11 +274,55 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const setLanguage = useCallback((lang: LanguageCode) => {
     setLanguageState(lang);
+    document.documentElement.setAttribute("lang", lang);
     try {
       localStorage.setItem("rmc_lang", lang);
-    } catch {
-      // ignore
+    } catch {}
+  }, []);
+
+  const t = useCallback((key: string) => translate(language, key), [language]);
+
+  const setFontFamily = useCallback((font: FontFamilyPref) => {
+    setFontFamilyState(font);
+    document.documentElement.setAttribute("data-font", font);
+    try {
+      localStorage.setItem("rmc_font", font);
+    } catch {}
+  }, []);
+
+  const setTextSize = useCallback((size: TextSizePref) => {
+    setTextSizeState(size);
+    document.documentElement.setAttribute("data-text-size", size);
+    try {
+      localStorage.setItem("rmc_text_size", size);
+    } catch {}
+  }, []);
+
+  const requestPushPermission = useCallback(async () => {
+    if (typeof Notification === "undefined") return "unsupported" as const;
+    const perm = await Notification.requestPermission();
+    setPushPermission(perm);
+
+    if (perm === "granted" && "serviceWorker" in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+        if (vapidKey && reg.pushManager) {
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: vapidKey,
+          });
+          await fetch("/api/notifications/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sub.toJSON()),
+          }).catch(() => {});
+        }
+      } catch {
+        // VAPID or push registration optional when unconfigured
+      }
     }
+    return perm;
   }, []);
 
   const promptInstallPwa = useCallback(async () => {
@@ -263,18 +346,20 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, [waitingWorker]);
 
   const signOut = useCallback(async () => {
-    const auth = getFirebaseClientAuth();
-    if (auth) {
-      await firebaseSignOut(auth);
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut();
     }
     await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
-    setFirebaseUser(null);
+    setSupabaseUser(null);
   }, []);
 
-  const getIdToken = useCallback(async () => {
-    if (!firebaseUser) return null;
-    return firebaseUser.getIdToken();
-  }, [firebaseUser]);
+  const getAccessToken = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return null;
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  }, []);
 
   const acknowledgeAnnouncement = useCallback((id: string) => {
     setAcknowledgedAnnouncementIds((prev) => {
@@ -282,9 +367,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       const next = [...prev, id];
       try {
         localStorage.setItem("rmc_ack_announcements", JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      } catch {}
       return next;
     });
   }, []);
@@ -306,9 +389,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         : [...prev, id];
       try {
         localStorage.setItem("rmc_liked_videos", JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      } catch {}
       return next;
     });
   }, []);
@@ -320,9 +401,18 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         : [...prev, id];
       try {
         localStorage.setItem("rmc_saved_videos", JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const markVideoCompletedLocal = useCallback((id: string) => {
+    setCompletedVideoIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      try {
+        localStorage.setItem("rmc_completed_videos", JSON.stringify(next));
+      } catch {}
       return next;
     });
   }, []);
@@ -353,21 +443,24 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   const profile: UserProfile = useMemo(() => {
-    if (!firebaseUser) return PREVIEW_PROFILE;
+    if (!supabaseUser) return PREVIEW_PROFILE;
     return {
-      userId: firebaseUser.uid,
-      memberCode: `RMC-${firebaseUser.uid.slice(0, 6).toUpperCase()}`,
-      email: firebaseUser.email || "",
-      emailVerified: firebaseUser.emailVerified,
-      fullName: firebaseUser.displayName || "RMC Member",
-      avatarUrl: firebaseUser.photoURL || undefined,
+      userId: supabaseUser.id,
+      memberCode: `RMC-${supabaseUser.id.slice(0, 6).toUpperCase()}`,
+      email: supabaseUser.email || "",
+      emailVerified: Boolean(supabaseUser.email_confirmed_at),
+      fullName:
+        (supabaseUser.user_metadata?.full_name as string) ||
+        (supabaseUser.user_metadata?.name as string) ||
+        "RMC Member",
+      avatarUrl:
+        (supabaseUser.user_metadata?.avatar_url as string) || undefined,
       accountStatus: "active",
       kycStatus: "not_started",
-      createdAt:
-        firebaseUser.metadata.creationTime || new Date().toISOString(),
+      createdAt: supabaseUser.created_at || new Date().toISOString(),
       isDemo: false,
     };
-  }, [firebaseUser]);
+  }, [supabaseUser]);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -376,14 +469,21 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       setTheme,
       language,
       setLanguage,
+      t,
+      fontFamily,
+      setFontFamily,
+      textSize,
+      setTextSize,
       isOnline,
-      firebaseReady,
+      supabaseReady,
       authLoading,
-      firebaseUser,
+      supabaseUser,
       profile,
-      isAuthenticated: Boolean(firebaseUser),
+      isAuthenticated: Boolean(supabaseUser),
       signOut,
-      getIdToken,
+      getAccessToken,
+      pushPermission,
+      requestPushPermission,
       canInstallPwa: Boolean(deferredPrompt),
       promptInstallPwa,
       showInstallHelp,
@@ -400,6 +500,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       toggleLikeCampaign,
       savedCampaignIds,
       toggleSaveCampaign,
+      completedVideoIds,
+      markVideoCompletedLocal,
       rewardLedger,
       addDemoLedgerEntry,
       bankAccounts,
@@ -416,13 +518,20 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       setTheme,
       language,
       setLanguage,
+      t,
+      fontFamily,
+      setFontFamily,
+      textSize,
+      setTextSize,
       isOnline,
-      firebaseReady,
+      supabaseReady,
       authLoading,
-      firebaseUser,
+      supabaseUser,
       profile,
       signOut,
-      getIdToken,
+      getAccessToken,
+      pushPermission,
+      requestPushPermission,
       deferredPrompt,
       promptInstallPwa,
       showInstallHelp,
@@ -437,6 +546,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       toggleLikeCampaign,
       savedCampaignIds,
       toggleSaveCampaign,
+      completedVideoIds,
+      markVideoCompletedLocal,
       rewardLedger,
       addDemoLedgerEntry,
       bankAccounts,

@@ -37,7 +37,7 @@ export default function ProfilePage() {
       <PageTitleBar title="Profile" backHref="/account" />
 
       {!isAuthenticated ? (
-        <PreviewNotice text="Sign in with Firebase Auth to load and edit your real member profile." />
+        <PreviewNotice text="Sign in with Supabase Auth to load and edit your real member profile. Mobile-number changes require verification." />
       ) : null}
 
       <form onSubmit={handleSave} className="rmc-surface space-y-4 rounded-3xl p-4">

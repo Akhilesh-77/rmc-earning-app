@@ -95,7 +95,7 @@ export function PageTitleBar({
 }
 
 export function PreviewNotice({
-  text = "Preview mode: sample structure only. Connect Firebase & Supabase for live records.",
+  text = "Preview mode: sample structure only. Connect Supabase for live records.",
 }: {
   text?: string;
 }) {

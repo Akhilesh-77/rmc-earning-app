@@ -18,8 +18,29 @@ export function isLivePaymentsEnabled(): boolean {
 }
 
 /**
- * Payment provider boundary.
- * Live collection remains disabled until provider onboarding and legal sign-off are complete.
+ * Verifies a merchant webhook HMAC signature (PhonePe / UPI gateway boundary).
+ */
+export function verifyWebhookSignature(
+  rawBody: string,
+  signatureHeader: string | null
+): boolean {
+  const secret = process.env.PAYMENT_WEBHOOK_SECRET;
+  if (!secret || !signatureHeader) return false;
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(rawBody, "utf8")
+    .digest("hex");
+  const cleanHeader = signatureHeader.trim();
+  if (expected.length !== cleanHeader.length) return false;
+  return crypto.timingSafeEqual(
+    Buffer.from(expected, "hex"),
+    Buffer.from(cleanHeader, "hex")
+  );
+}
+
+/**
+ * Authorised PhonePe/UPI merchant gateway boundary.
+ * Never uses personal UPI IDs. Keeps sandbox mode until merchant keys & approvals exist.
  */
 export async function createPaymentIntentAdapter(params: {
   userId: string;
@@ -28,7 +49,10 @@ export async function createPaymentIntentAdapter(params: {
   idempotencyKey: string;
   planId?: string;
 }): Promise<PaymentIntentResult> {
-  if (params.purpose === "coin_purchase" && process.env.NEXT_PUBLIC_ENABLE_COIN_CONVERSION !== "true") {
+  if (
+    params.purpose === "coin_purchase" &&
+    process.env.NEXT_PUBLIC_ENABLE_COIN_CONVERSION !== "true"
+  ) {
     return {
       intentId: `blocked-${params.idempotencyKey.slice(0, 12)}`,
       provider: "disabled",
@@ -40,24 +64,30 @@ export async function createPaymentIntentAdapter(params: {
   }
 
   if (!isLivePaymentsEnabled()) {
-    const orderId = `SBX-${crypto.createHash("sha256").update(params.idempotencyKey).digest("hex").slice(0, 10).toUpperCase()}`;
+    const orderId = `SBX-UPI-${crypto
+      .createHash("sha256")
+      .update(params.idempotencyKey)
+      .digest("hex")
+      .slice(0, 10)
+      .toUpperCase()}`;
     return {
       intentId: `sbx_${crypto.randomUUID()}`,
-      provider: "sandbox",
+      provider: "phonepe_sandbox",
       providerOrderId: orderId,
       status: "sandbox_ready",
       isSandbox: true,
-      message: "Sandbox mode active. No real money is charged.",
+      message:
+        "Merchant UPI/PhonePe sandbox ready. No real money is charged.",
     };
   }
 
-  // Real gateway adapter (e.g. Razorpay/Cashfree) plugs in here after provider onboarding.
   return {
-    intentId: `pending_adapter`,
-    provider: process.env.PAYMENT_PROVIDER || "unconfigured",
+    intentId: "pending_merchant_adapter",
+    provider: process.env.PAYMENT_PROVIDER || "phonepe",
     providerOrderId: "",
     status: "disabled",
     isSandbox: false,
-    message: "Live payment adapter requires provider API integration before activation.",
+    message:
+      "Connect merchant PhonePe/UPI credentials and verify webhook secret before enabling live payments.",
   };
 }
