@@ -2,15 +2,21 @@ import { LEVEL_BADGE_ASSETS, type LevelCode } from "./assets";
 
 export type PlanStatus = "draft" | "approved" | "disabled";
 
+export const MAX_QUANTITY_PER_LEVEL = 6;
+
 export interface MembershipPlanConfig {
   id: LevelCode;
   levelNumber: number;
   slug: string;
   name: string;
-  /** Proposed price stored in integer paise (INR * 100). */
+  /** Membership amount stored in integer paise (INR * 100). */
   proposedPricePaise: number;
   durationDays: number;
   status: PlanStatus;
+  maxQuantityPerUser: number;
+  /** Configurable funded campaign metrics (null until funded & approved in Admin). */
+  videosPerDay: number | null;
+  rewardPerVideoPaise: number | null;
   shortDescription: string;
   servicesIncluded: string[];
   privileges: string[];
@@ -42,6 +48,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 200000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Basic access to brand clips and member tools.",
     servicesIncluded: [
       "Standard campaign discovery",
@@ -65,6 +74,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 600000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Expanded campaign catalogue and downloadable statements.",
     servicesIncluded: [
       "All Starter services",
@@ -88,6 +100,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 1200000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Regional campaign access and analytics filters.",
     servicesIncluded: [
       "All Bronze services",
@@ -115,6 +130,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 2500000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Brand preview access and enhanced reporting.",
     servicesIncluded: [
       "All Silver services",
@@ -142,6 +160,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 5000000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Media screening access and dedicated category alerts.",
     servicesIncluded: [
       "All Gold services",
@@ -169,6 +190,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 8500000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Studio preview briefings and multi-brand tools.",
     servicesIncluded: [
       "All Platinum services",
@@ -196,6 +220,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 13000000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Expanded event passes and brand feedback access.",
     servicesIncluded: [
       "All Titanium services",
@@ -219,6 +246,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 19000000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Regional showcase access and structured reporting.",
     servicesIncluded: [
       "All Sapphire services",
@@ -242,6 +272,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 27500000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Priority cinema announcements and member lounge.",
     servicesIncluded: [
       "All Emerald services",
@@ -265,6 +298,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 40000000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Executive screening invites and full analytics suite.",
     servicesIncluded: [
       "All Ruby services",
@@ -288,6 +324,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 57500000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Curated festival access and advisor-level support.",
     servicesIncluded: [
       "All Diamond services",
@@ -311,6 +350,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 80000000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Premiere event briefings and account concierge.",
     servicesIncluded: [
       "All Crown services",
@@ -334,6 +376,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 115000000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Full studio calendar access and priority concierge.",
     servicesIncluded: [
       "All Imperial services",
@@ -357,6 +402,9 @@ export const PROPOSED_MEMBERSHIP_PLANS: MembershipPlanConfig[] = [
     proposedPricePaise: 160000000,
     durationDays: 365,
     status: "draft",
+    maxQuantityPerUser: MAX_QUANTITY_PER_LEVEL,
+    videosPerDay: null,
+    rewardPerVideoPaise: null,
     shortDescription: "Top service tier with full RMC event and desk access.",
     servicesIncluded: [
       "All Sovereign services",

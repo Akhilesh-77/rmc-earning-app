@@ -87,6 +87,8 @@ interface AppContextValue {
   toggleSaveCampaign: (id: string) => void;
   completedVideoIds: string[];
   markVideoCompletedLocal: (id: string) => void;
+  membershipQuantities: Record<string, number>;
+  requestLevelSlotLocal: (planId: string) => { ok: boolean; quantity: number; reason?: string };
   rewardLedger: RewardLedgerEntry[];
   addDemoLedgerEntry: (entry: RewardLedgerEntry) => void;
   bankAccounts: BankAccountSummary[];
@@ -126,6 +128,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [likedCampaignIds, setLikedCampaignIds] = useState<string[]>([]);
   const [savedCampaignIds, setSavedCampaignIds] = useState<string[]>([]);
   const [completedVideoIds, setCompletedVideoIds] = useState<string[]>([]);
+  const [membershipQuantities, setMembershipQuantities] = useState<
+    Record<string, number>
+  >({});
   const [rewardLedger, setRewardLedger] =
     useState<RewardLedgerEntry[]>(EMPTY_REWARD_LEDGER);
   const [bankAccounts, setBankAccounts] =
@@ -441,6 +446,16 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const requestLevelSlotLocal = useCallback((planId: string) => {
+    const current = membershipQuantities[planId] || 0;
+    if (current >= 6) {
+      return { ok: false, quantity: current, reason: "Maximum 6 allowed per level." };
+    }
+    const nextQty = current + 1;
+    setMembershipQuantities((prev) => ({ ...prev, [planId]: nextQty }));
+    return { ok: true, quantity: nextQty };
+  }, [membershipQuantities]);
+
   const addDemoLedgerEntry = useCallback((entry: RewardLedgerEntry) => {
     setRewardLedger((prev) => [entry, ...prev]);
   }, []);
@@ -528,6 +543,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       toggleSaveCampaign,
       completedVideoIds,
       markVideoCompletedLocal,
+      membershipQuantities,
+      requestLevelSlotLocal,
       rewardLedger,
       addDemoLedgerEntry,
       bankAccounts,
@@ -576,6 +593,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       toggleSaveCampaign,
       completedVideoIds,
       markVideoCompletedLocal,
+      membershipQuantities,
+      requestLevelSlotLocal,
       rewardLedger,
       addDemoLedgerEntry,
       bankAccounts,
