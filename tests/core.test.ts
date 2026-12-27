@@ -93,27 +93,19 @@ test("customer-facing copy removes dev-only Preview Member and Preview Mode labe
 });
 
 test("randomized unseen video picker never repeats completed videos", () => {
-  const first = pickNextUnseenPreviewCampaign({
-    userId: "user-alpha",
-    completedIds: [],
-  });
-  assert.ok(first);
-  const second = pickNextUnseenPreviewCampaign({
-    userId: "user-alpha",
-    completedIds: [first.id],
-  });
-  assert.ok(second);
-  assert.notEqual(first.id, second.id);
-
-  const third = pickNextUnseenPreviewCampaign({
-    userId: "user-alpha",
-    completedIds: [first.id, second.id],
-  });
-  assert.ok(third);
-
+  const seen: string[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    const next = pickNextUnseenPreviewCampaign({
+      userId: "user-alpha",
+      completedIds: seen,
+    });
+    assert.ok(next);
+    assert.equal(seen.includes(next.id), false);
+    seen.push(next.id);
+  }
   const exhausted = pickNextUnseenPreviewCampaign({
     userId: "user-alpha",
-    completedIds: [first.id, second.id, third.id],
+    completedIds: seen,
   });
   assert.equal(exhausted, null);
 });

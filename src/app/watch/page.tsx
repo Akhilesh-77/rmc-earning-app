@@ -72,6 +72,7 @@ export default function WatchPage() {
   const [infoCampaign, setInfoCampaign] = useState<WatchCampaign | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const lastTapRef = useRef<number>(0);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const loadNextAssigned = useCallback(
     async (extraCompletedIds: string[] = []) => {
@@ -142,6 +143,17 @@ export default function WatchPage() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [activeCampaign, isPlaying]);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.muted = isMuted;
+    if (isPlaying) {
+      void vid.play().catch(() => {});
+    } else {
+      vid.pause();
+    }
+  }, [isPlaying, isMuted, activeCampaign?.id]);
 
   useEffect(() => {
     if (!toast) return;
@@ -375,11 +387,14 @@ export default function WatchPage() {
           {/* Full-bleed video or poster */}
           {activeCampaign.videoUrl ? (
             <video
+              key={activeCampaign.id}
+              ref={videoRef}
               src={activeCampaign.videoUrl}
               poster={activeCampaign.posterUrl}
               playsInline
               muted={isMuted}
               autoPlay={isPlaying}
+              loop
               onEnded={() => void handleVerifyReward(activeCampaign)}
               className="absolute inset-0 h-full w-full object-cover"
             />
