@@ -38,10 +38,10 @@ import {
   validateWatchRequirement,
 } from "../src/lib/rewards/engine.ts";
 import { translate } from "../src/lib/i18n/translations.ts";
-import { normalizeIndianMobile } from "../src/app/api/profile/complete/route.ts";
 import {
   bankAccountSchema,
   consentAcceptanceSchema,
+  normalizeIndianMobile,
   otpVerifySchema,
 } from "../src/lib/validation/schemas.ts";
 

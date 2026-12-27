@@ -4,13 +4,7 @@ import { getRequestUser } from "@/lib/auth/session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { getLegalDocument, legalDocumentContentText } from "@/config/legal-docs";
 import { getIpPrefix, sha256Hex } from "@/lib/security/crypto";
-
-/** Normalises an Indian mobile number to strict 10 digits or null if invalid. */
-export function normalizeIndianMobile(raw: string): string | null {
-  const digits = raw.replace(/\D/g, "");
-  const ten = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
-  return /^[6-9]\d{9}$/.test(ten) ? ten : null;
-}
+import { normalizeIndianMobile } from "@/lib/validation/schemas";
 
 const completeProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name.").max(80),

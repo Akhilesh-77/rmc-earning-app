@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** Normalises an Indian mobile number to strict 10 digits or null if invalid. */
+export function normalizeIndianMobile(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  const ten = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  return /^[6-9]\d{9}$/.test(ten) ? ten : null;
+}
+
 export const emailSchema = z
   .string()
   .trim()
