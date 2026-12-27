@@ -66,6 +66,8 @@ export default function AdminDashboardPage() {
   const [budgetRupees, setBudgetRupees] = useState("5000");
   const [requiredPlanId, setRequiredPlanId] = useState("");
   const [campMsg, setCampMsg] = useState<string | null>(null);
+  const [bulkText, setBulkText] = useState("");
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -185,6 +187,50 @@ export default function AdminDashboardPage() {
     setSponsorName("");
     setTitle("");
     setVideoUrl("");
+  };
+
+  const handleBulkImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBulkMsg(null);
+    const lines = bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) {
+      setBulkMsg("Paste at least one CSV line first.");
+      return;
+    }
+
+    const campaigns = lines.map((line) => {
+      const [sp, ti, url, cat, rew, bud] = line.split(",").map((s) => s.trim());
+      return {
+        sponsorName: sp || "Partner Brand",
+        title: ti || "Video Campaign",
+        videoUrl: url || "",
+        category: cat || "Brand Clip",
+        rewardPaise: Math.max(0, Math.round(Number(rew || 0) * 100)),
+        totalBudgetPaise: Math.max(0, Math.round(Number(bud || 0) * 100)),
+        status: "draft" as const,
+        isFunded: false,
+      };
+    });
+
+    const token = await getAccessToken();
+    const res = await fetch("/api/admin/campaigns/bulk", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ campaigns }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setBulkMsg(data.error || "Bulk import failed.");
+      return;
+    }
+    setBulkMsg(`Imported ${data.importedCount} campaign(s).`);
+    setBulkText("");
   };
 
   return (
@@ -327,6 +373,7 @@ export default function AdminDashboardPage() {
       ) : null}
 
       {tab === "campaigns" ? (
+        <div className="space-y-4">
         <form
           onSubmit={handleCreateCampaign}
           className="rmc-surface space-y-3 rounded-3xl p-4"
@@ -408,6 +455,33 @@ export default function AdminDashboardPage() {
             Save Campaign
           </button>
         </form>
+
+        <form
+          onSubmit={handleBulkImport}
+          className="rmc-surface space-y-3 rounded-3xl p-4"
+        >
+          <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
+            Bulk Import 300+ Licensed Video URLs (CSV)
+          </h2>
+          <p className="m-0 text-xs text-[var(--text-secondary)]">
+            One line per video: <code>sponsor,title,https_video_url,category,reward_inr,budget_inr</code>
+          </p>
+          <textarea
+            rows={5}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            placeholder="Studio A,Trailer 01,https://ik.imagekit.io/zwh8qb9f7/clip1.mp4,Trailer,5,5000"
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 font-mono text-xs text-[var(--text-primary)]"
+          />
+          {bulkMsg ? <p className="m-0 text-xs text-[#00D5E8]">{bulkMsg}</p> : null}
+          <button
+            type="submit"
+            className="rmc-gold-btn rounded-xl px-4 py-2 text-xs font-bold"
+          >
+            Import Batch
+          </button>
+        </form>
+        </div>
       ) : null}
 
       {tab === "audit" ? (

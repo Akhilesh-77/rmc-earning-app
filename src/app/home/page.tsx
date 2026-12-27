@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, PlayCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { ChevronRight, PlayCircle, ShieldCheck, Sparkles, Trophy } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProviders";
 import {
@@ -10,7 +10,7 @@ import {
   RmcImage,
   StatusPill,
 } from "@/components/shared/UiPrimitives";
-import { BRAND_ASSETS, HOME_SHORTCUT_ASSETS } from "@/config/assets";
+import { BRAND_ASSETS, HOME_SHORTCUT_ASSETS, SAMPLE_PORTRAITS } from "@/config/assets";
 import { HOME_SHORTCUTS } from "@/config/site";
 import { EMPTY_MEMBERSHIPS, PREVIEW_CAMPAIGNS } from "@/lib/demo/data";
 import { formatINRFromPaise } from "@/lib/utils";
@@ -40,6 +40,18 @@ export default function HomePage() {
 
   const [selectedAnnouncement, setSelectedAnnouncement] =
     useState<AnnouncementItem | null>(null);
+  const [tickerIdx, setTickerIdx] = useState(0);
+
+  // Cycle announcements one by one cleanly
+  useEffect(() => {
+    if (announcements.length <= 1) return;
+    const id = window.setInterval(() => {
+      setTickerIdx((prev) => (prev + 1) % announcements.length);
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [announcements.length]);
+
+  const activeAnnouncement = announcements[tickerIdx] || announcements[0];
 
   const urgentPending = announcements.find(
     (a) =>
@@ -93,44 +105,66 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Readable announcement ticker strip */}
-      <section className="rmc-surface mt-3 flex min-h-[52px] items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-2.5">
-        <Link
-          href="/announcements"
-          aria-label={t("home.announcements.allNotices")}
-          className="flex shrink-0 items-center"
-        >
-          <RmcImage
-            src={BRAND_ASSETS.announceIcon}
-            alt="Announcements"
-            className="h-8 w-8 rounded-lg"
-          />
-        </Link>
-        <div className="min-w-0 flex-1 overflow-hidden">
-          <div className="animate-rmc-ticker gap-8 text-xs font-medium text-[var(--text-primary)] sm:text-sm">
-            {[...announcements, ...announcements].map((item, idx) => (
-              <button
-                key={`${item.id}-${idx}`}
-                type="button"
-                onClick={() => setSelectedAnnouncement(item)}
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-left hover:text-[#00D5E8]"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#FFD447]" />
-                <span className="font-bold">{item.title}:</span>
-                <span className="text-[var(--text-secondary)]">
-                  {item.summary}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <Link
-          href="/announcements"
-          className="shrink-0 text-xs font-semibold text-[#00D5E8]"
-        >
-          {t("system.viewAll")}
-        </Link>
-      </section>
+      {/* Taller one-by-one announcement panel */}
+      {activeAnnouncement ? (
+        <section className="rmc-surface mt-3 flex min-h-[82px] items-center gap-3.5 rounded-2xl px-4 py-3">
+          <Link
+            href="/announcements"
+            aria-label={t("home.announcements.allNotices")}
+            className="flex shrink-0 items-center"
+          >
+            <RmcImage
+              src={BRAND_ASSETS.announceIcon}
+              alt="Announcements"
+              className="h-10 w-10 rounded-xl"
+            />
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setSelectedAnnouncement(activeAnnouncement)}
+            className="min-w-0 flex-1 text-left transition hover:opacity-90"
+          >
+            <div className="flex items-center gap-2">
+              <StatusPill
+                label={activeAnnouncement.priority}
+                tone={
+                  activeAnnouncement.priority === "urgent"
+                    ? "pink"
+                    : activeAnnouncement.priority === "important"
+                      ? "gold"
+                      : "cyan"
+                }
+              />
+              <span className="truncate text-sm font-bold text-[var(--text-primary)]">
+                {activeAnnouncement.title}
+              </span>
+            </div>
+            <p className="m-0 mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+              {activeAnnouncement.summary}
+            </p>
+            <div className="mt-1.5 flex items-center gap-1.5">
+              {announcements.map((a, i) => (
+                <span
+                  key={a.id}
+                  className={`h-1.5 rounded-full transition-all ${
+                    i === tickerIdx
+                      ? "w-5 bg-[#FFD447]"
+                      : "w-1.5 bg-[var(--border-subtle)]"
+                  }`}
+                />
+              ))}
+            </div>
+          </button>
+
+          <Link
+            href="/announcements"
+            className="shrink-0 rounded-xl border border-[var(--border-accent)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[#00D5E8]"
+          >
+            {t("system.viewAll")}
+          </Link>
+        </section>
+      ) : null}
 
       {/* Two-column homepage shortcut grid */}
       <section className="mt-4" aria-label="Quick shortcuts">
@@ -345,6 +379,39 @@ export default function HomePage() {
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
         </Link>
+      </section>
+
+      {/* Verified Leaderboard section (no fabricated earnings or fake phone numbers) */}
+      <section className="rmc-surface mt-5 rounded-3xl p-4" aria-label="Member leaderboard">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-[#FFD447]" />
+            <h2 className="m-0 text-base font-bold text-[var(--text-primary)]">
+              Leaderboard
+            </h2>
+          </div>
+          <StatusPill label="Verified ledger only" tone="cyan" />
+        </div>
+
+        {/* Decorative sample portrait strip (not presented as verified earnings) */}
+        <div className="flex items-center justify-center -space-x-2 py-2">
+          {SAMPLE_PORTRAITS.map((src, i) => (
+            <div
+              key={src}
+              className="h-11 w-11 overflow-hidden rounded-full border-2 border-[var(--bg-surface-solid)] bg-[var(--icon-tile-bg)]"
+            >
+              <RmcImage
+                src={src}
+                alt={`Member placeholder ${i + 1}`}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ))}
+        </div>
+
+        <p className="m-0 mt-2 text-center text-xs leading-relaxed text-[var(--text-secondary)]">
+          Verified top earners appear here automatically once live reward ledger entries and privacy consent are active.
+        </p>
       </section>
 
       <ModalSheet
