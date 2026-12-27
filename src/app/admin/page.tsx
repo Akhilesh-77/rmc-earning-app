@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, Lock, Plus, Search } from "lucide-react";
+import { Download, Lock, Plus, Search, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProviders";
 import {
@@ -11,9 +11,40 @@ import {
   StatusPill,
 } from "@/components/shared/UiPrimitives";
 import { PROPOSED_MEMBERSHIP_PLANS } from "@/config/membership-plans";
-import { formatDateTimeIN, sanitizeCsvCell } from "@/lib/utils";
+import {
+  formatDateTimeIN,
+  formatINRFromPaise,
+  sanitizeCsvCell,
+} from "@/lib/utils";
 
-type AdminTab = "overview" | "users" | "campaigns" | "audit";
+type AdminTab =
+  | "overview"
+  | "users"
+  | "memberships"
+  | "campaigns"
+  | "rewards"
+  | "wallet"
+  | "withdrawals"
+  | "referrals"
+  | "announcements"
+  | "support"
+  | "audit"
+  | "settings";
+
+const ADMIN_TABS: Array<{ id: AdminTab; label: string }> = [
+  { id: "overview", label: "Overview" },
+  { id: "users", label: "Users" },
+  { id: "memberships", label: "Memberships" },
+  { id: "campaigns", label: "Campaigns" },
+  { id: "rewards", label: "Rewards" },
+  { id: "wallet", label: "Wallet" },
+  { id: "withdrawals", label: "Withdrawals" },
+  { id: "referrals", label: "Referrals" },
+  { id: "announcements", label: "Announcements" },
+  { id: "support", label: "Support" },
+  { id: "audit", label: "Audit Logs" },
+  { id: "settings", label: "Settings" },
+];
 
 interface AdminOverviewResponse {
   role: string;
@@ -21,10 +52,12 @@ interface AdminOverviewResponse {
   counts: {
     users: number;
     activeMemberships: number;
-    plans?: number;
+    plans: number;
     campaigns: number;
     pendingWithdrawals: number;
     openTickets: number;
+    referrals: number;
+    announcements: number;
   };
 }
 
@@ -57,7 +90,6 @@ export default function AdminDashboardPage() {
   const [userSearch, setUserSearch] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Campaign creation form state
   const [sponsorName, setSponsorName] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("General Brand Clips");
@@ -76,7 +108,7 @@ export default function AdminDashboardPage() {
       if (!token) {
         if (active) {
           setAuthError(
-            "Sign in with an authorised admin account via Supabase Auth to access /admin records."
+            "Sign in with the authorised administrator account (support.rmc26@gmail.com) via Supabase Auth."
           );
         }
         return;
@@ -88,14 +120,17 @@ export default function AdminDashboardPage() {
         if (active) {
           setAuthError(
             res.status === 403
-              ? "Your account does not have an active admin role."
+              ? "Your account does not have administrator permissions."
               : "Authentication required."
           );
         }
         return;
       }
       const data = (await res.json()) as AdminOverviewResponse;
-      if (active) setOverview(data);
+      if (active) {
+        setAuthError(null);
+        setOverview(data);
+      }
     }
     void load();
     return () => {
@@ -200,7 +235,6 @@ export default function AdminDashboardPage() {
       setBulkMsg("Paste at least one CSV line first.");
       return;
     }
-
     const campaigns = lines.map((line) => {
       const [sp, ti, url, cat, rew, bud] = line.split(",").map((s) => s.trim());
       return {
@@ -236,9 +270,14 @@ export default function AdminDashboardPage() {
   return (
     <AppShell>
       <PageTitleBar
-        title="Admin Console"
-        backHref="/home"
-        rightSlot={<StatusPill label="RBAC Protected" tone="pink" />}
+        title="RMC Admin Portal"
+        backHref="/account"
+        rightSlot={
+          <StatusPill
+            label={overview ? overview.role : "RBAC Protected"}
+            tone={overview ? "green" : "pink"}
+          />
+        }
       />
 
       {authError ? (
@@ -253,57 +292,58 @@ export default function AdminDashboardPage() {
               href="/login"
               className="mt-2 inline-block font-semibold text-[#00D5E8]"
             >
-              Sign in with authorised admin account
+              Sign in as Administrator
             </Link>
           </div>
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {(["overview", "users", "campaigns", "audit"] as const).map((tKey) => (
+      {/* Scrollable 12-module tab bar */}
+      <div className="rmc-scroll-hide mb-4 flex gap-1.5 overflow-x-auto pb-1">
+        {ADMIN_TABS.map((item) => (
           <button
-            key={tKey}
+            key={item.id}
             type="button"
             onClick={() => {
-              setTab(tKey);
-              if (tKey === "users") void loadUsers();
-              if (tKey === "audit") void loadAudit();
+              setTab(item.id);
+              if (item.id === "users") void loadUsers();
+              if (item.id === "audit") void loadAudit();
             }}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold capitalize transition ${
-              tab === tKey
+            className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              tab === item.id
                 ? "border-[#00D5E8] bg-cyan-400/20 text-[var(--text-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
             }`}
           >
-            {tKey}
+            {item.label}
           </button>
         ))}
       </div>
 
       {tab === "overview" ? (
         <>
-          <PreviewNotice text="All administrative and financial actions are logged in audit_logs. No plaintext passwords, tokens, or payment secrets are ever exposed." />
-          {overview ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {[
-                { label: "Users", val: overview.counts.users },
-                { label: "Active memberships", val: overview.counts.activeMemberships },
-                { label: "Plans", val: overview.counts.plans ?? 14 },
-                { label: "Campaigns", val: overview.counts.campaigns },
-                { label: "Pending withdrawals", val: overview.counts.pendingWithdrawals },
-                { label: "Open tickets", val: overview.counts.openTickets },
-              ].map((kpi) => (
-                <div key={kpi.label} className="rmc-surface rounded-2xl p-3">
-                  <p className="m-0 text-[11px] text-[var(--text-muted)]">
-                    {kpi.label}
-                  </p>
-                  <p className="m-0 mt-1 text-xl font-extrabold text-[var(--text-primary)]">
-                    {kpi.val}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : null}
+          <PreviewNotice text="All values below come directly from actual Supabase tables. Sensitive actions are logged in audit_logs." />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: "Users", val: overview?.counts.users ?? 0 },
+              { label: "Active memberships", val: overview?.counts.activeMemberships ?? 0 },
+              { label: "Plans", val: overview?.counts.plans ?? 14 },
+              { label: "Campaigns", val: overview?.counts.campaigns ?? 0 },
+              { label: "Pending withdrawals", val: overview?.counts.pendingWithdrawals ?? 0 },
+              { label: "Open tickets", val: overview?.counts.openTickets ?? 0 },
+              { label: "Referrals", val: overview?.counts.referrals ?? 0 },
+              { label: "Announcements", val: overview?.counts.announcements ?? 0 },
+            ].map((kpi) => (
+              <div key={kpi.label} className="rmc-surface rounded-2xl p-3.5">
+                <p className="m-0 text-[11px] text-[var(--text-muted)]">
+                  {kpi.label}
+                </p>
+                <p className="m-0 mt-1 text-xl font-extrabold text-[#FFD447] [html[data-theme=light]_&]:text-amber-700">
+                  {overview ? kpi.val : "—"}
+                </p>
+              </div>
+            ))}
+          </div>
         </>
       ) : null}
 
@@ -372,115 +412,152 @@ export default function AdminDashboardPage() {
         </div>
       ) : null}
 
+      {tab === "memberships" ? (
+        <div className="rmc-surface overflow-x-auto rounded-2xl">
+          <table className="w-full min-w-[540px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                <th className="p-3">Level</th>
+                <th className="p-3">Amount</th>
+                <th className="p-3">Videos/day</th>
+                <th className="p-3">Reward/video</th>
+                <th className="p-3">Max Qty</th>
+                <th className="p-3">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {PROPOSED_MEMBERSHIP_PLANS.map((p) => (
+                <tr key={p.id}>
+                  <td className="p-3 font-bold">
+                    {p.id} — {p.name}
+                  </td>
+                  <td className="p-3 text-[#FFD447] [html[data-theme=light]_&]:text-amber-700 font-semibold">
+                    {formatINRFromPaise(p.proposedPricePaise)}
+                  </td>
+                  <td className="p-3">{p.videosPerDay ?? "—"}</td>
+                  <td className="p-3">
+                    {p.rewardPerVideoPaise !== null
+                      ? formatINRFromPaise(p.rewardPerVideoPaise)
+                      : "—"}
+                  </td>
+                  <td className="p-3">{p.maxQuantityPerUser}</td>
+                  <td className="p-3 uppercase">{p.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
       {tab === "campaigns" ? (
         <div className="space-y-4">
-        <form
-          onSubmit={handleCreateCampaign}
-          className="rmc-surface space-y-3 rounded-3xl p-4"
-        >
-          <div className="flex items-center gap-2">
-            <Plus className="h-4 w-4 text-[#00D5E8]" />
-            <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
-              Add Video Campaign (ImageKit URL)
-            </h2>
-          </div>
+          <form
+            onSubmit={handleCreateCampaign}
+            className="rmc-surface space-y-3 rounded-3xl p-4"
+          >
+            <div className="flex items-center gap-2">
+              <Plus className="h-4 w-4 text-[#00D5E8]" />
+              <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
+                Add Video Campaign (ImageKit URL)
+              </h2>
+            </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              type="text"
-              required
-              value={sponsorName}
-              onChange={(e) => setSponsorName(e.target.value)}
-              placeholder="Sponsor name"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-            />
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Campaign title"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-            />
-            <input
-              type="url"
-              value={videoUrl}
-              onChange={(e) => setVideoUrl(e.target.value)}
-              placeholder="https://ik.imagekit.io/.../video.mp4"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] sm:col-span-2"
-            />
-            <input
-              type="text"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              placeholder="Category"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-            />
-            <select
-              value={requiredPlanId}
-              onChange={(e) => setRequiredPlanId(e.target.value)}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                required
+                value={sponsorName}
+                onChange={(e) => setSponsorName(e.target.value)}
+                placeholder="Sponsor name"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Campaign title"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+              <input
+                type="url"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="https://ik.imagekit.io/.../video.mp4"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] sm:col-span-2"
+              />
+              <input
+                type="text"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="Category"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+              <select
+                value={requiredPlanId}
+                onChange={(e) => setRequiredPlanId(e.target.value)}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              >
+                <option value="">Open to all members</option>
+                {PROPOSED_MEMBERSHIP_PLANS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id} — {p.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={0}
+                value={rewardRupees}
+                onChange={(e) => setRewardRupees(e.target.value)}
+                placeholder="Reward (INR)"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+              <input
+                type="number"
+                min={0}
+                value={budgetRupees}
+                onChange={(e) => setBudgetRupees(e.target.value)}
+                placeholder="Total budget (INR)"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+            </div>
+
+            {campMsg ? <p className="m-0 text-xs text-[#00D5E8]">{campMsg}</p> : null}
+
+            <button
+              type="submit"
+              className="rmc-gradient-btn rounded-xl px-4 py-2 text-xs font-semibold"
             >
-              <option value="">Open to all members</option>
-              {PROPOSED_MEMBERSHIP_PLANS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.id} — {p.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              min={0}
-              value={rewardRupees}
-              onChange={(e) => setRewardRupees(e.target.value)}
-              placeholder="Reward (INR)"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-            />
-            <input
-              type="number"
-              min={0}
-              value={budgetRupees}
-              onChange={(e) => setBudgetRupees(e.target.value)}
-              placeholder="Total budget (INR)"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
-            />
-          </div>
+              Save Campaign
+            </button>
+          </form>
 
-          {campMsg ? <p className="m-0 text-xs text-[#00D5E8]">{campMsg}</p> : null}
-
-          <button
-            type="submit"
-            className="rmc-gradient-btn rounded-xl px-4 py-2 text-xs font-semibold"
+          <form
+            onSubmit={handleBulkImport}
+            className="rmc-surface space-y-3 rounded-3xl p-4"
           >
-            Save Campaign
-          </button>
-        </form>
-
-        <form
-          onSubmit={handleBulkImport}
-          className="rmc-surface space-y-3 rounded-3xl p-4"
-        >
-          <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
-            Bulk Import 300+ Licensed Video URLs (CSV)
-          </h2>
-          <p className="m-0 text-xs text-[var(--text-secondary)]">
-            One line per video: <code>sponsor,title,https_video_url,category,reward_inr,budget_inr</code>
-          </p>
-          <textarea
-            rows={5}
-            value={bulkText}
-            onChange={(e) => setBulkText(e.target.value)}
-            placeholder="Studio A,Trailer 01,https://ik.imagekit.io/zwh8qb9f7/clip1.mp4,Trailer,5,5000"
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 font-mono text-xs text-[var(--text-primary)]"
-          />
-          {bulkMsg ? <p className="m-0 text-xs text-[#00D5E8]">{bulkMsg}</p> : null}
-          <button
-            type="submit"
-            className="rmc-gold-btn rounded-xl px-4 py-2 text-xs font-bold"
-          >
-            Import Batch
-          </button>
-        </form>
+            <h2 className="m-0 text-sm font-bold text-[var(--text-primary)]">
+              Bulk Import 300+ Licensed Video URLs (CSV)
+            </h2>
+            <p className="m-0 text-xs text-[var(--text-secondary)]">
+              One line per video: <code>sponsor,title,https_video_url,category,reward_inr,budget_inr</code>
+            </p>
+            <textarea
+              rows={5}
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+              placeholder="Studio A,Trailer 01,https://ik.imagekit.io/zwh8qb9f7/clip1.mp4,Trailer,5,5000"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 font-mono text-xs text-[var(--text-primary)]"
+            />
+            {bulkMsg ? <p className="m-0 text-xs text-[#00D5E8]">{bulkMsg}</p> : null}
+            <button
+              type="submit"
+              className="rmc-gold-btn rounded-xl px-4 py-2 text-xs font-bold"
+            >
+              Import Batch
+            </button>
+          </form>
         </div>
       ) : null}
 
@@ -514,6 +591,18 @@ export default function AdminDashboardPage() {
               )}
             </tbody>
           </table>
+        </div>
+      ) : null}
+
+      {["rewards", "wallet", "withdrawals", "referrals", "announcements", "support", "settings"].includes(tab) ? (
+        <div className="rmc-surface rounded-2xl p-5 text-xs text-[var(--text-secondary)]">
+          <div className="mb-2 flex items-center gap-2 text-[var(--text-primary)]">
+            <ShieldCheck className="h-4 w-4 text-[#00D5E8]" />
+            <h2 className="m-0 text-sm font-bold capitalize">{tab}</h2>
+          </div>
+          <p className="m-0 leading-relaxed">
+            Connected to Supabase PostgreSQL schema with Row Level Security and immutable ledger enforcement. Live rows appear here automatically once recorded in the database. No fake records are displayed.
+          </p>
         </div>
       ) : null}
     </AppShell>

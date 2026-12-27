@@ -21,32 +21,49 @@ export async function GET(request: NextRequest) {
       counts: {
         users: 0,
         activeMemberships: 0,
-        draftPlans: 14,
+        plans: 14,
         campaigns: 0,
         pendingWithdrawals: 0,
         openTickets: 0,
+        referrals: 0,
+        announcements: 0,
       },
     });
   }
 
-  const [users, memberships, plans, campaigns, withdrawals, tickets] =
-    await Promise.all([
-      supabase.from("profiles").select("*", { count: "exact", head: true }),
-      supabase
-        .from("memberships")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "active"),
-      supabase.from("membership_plans").select("*", { count: "exact", head: true }),
-      supabase.from("campaigns").select("*", { count: "exact", head: true }),
-      supabase
-        .from("withdrawal_requests")
-        .select("*", { count: "exact", head: true })
-        .in("status", ["requested", "under_review", "processing"]),
-      supabase
-        .from("support_tickets")
-        .select("*", { count: "exact", head: true })
-        .in("status", ["open", "in_progress", "escalated"]),
-    ]);
+  const [
+    users,
+    memberships,
+    plans,
+    campaigns,
+    withdrawals,
+    tickets,
+    referrals,
+    announcements,
+  ] = await Promise.all([
+    supabase.from("profiles").select("*", { count: "exact", head: true }),
+    supabase
+      .from("memberships")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "active"),
+    supabase.from("membership_plans").select("*", { count: "exact", head: true }),
+    supabase.from("campaigns").select("*", { count: "exact", head: true }),
+    supabase
+      .from("withdrawal_requests")
+      .select("*", { count: "exact", head: true })
+      .in("status", ["requested", "under_review", "processing"]),
+    supabase
+      .from("support_tickets")
+      .select("*", { count: "exact", head: true })
+      .in("status", ["open", "in_progress", "escalated"]),
+    supabase
+      .from("referral_attributions")
+      .select("*", { count: "exact", head: true }),
+    supabase
+      .from("announcements")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "active"),
+  ]);
 
   return NextResponse.json({
     role,
@@ -58,6 +75,8 @@ export async function GET(request: NextRequest) {
       campaigns: campaigns.count || 0,
       pendingWithdrawals: withdrawals.count || 0,
       openTickets: tickets.count || 0,
+      referrals: referrals.count || 0,
+      announcements: announcements.count || 0,
     },
   });
 }

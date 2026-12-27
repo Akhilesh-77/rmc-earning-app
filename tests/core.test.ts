@@ -16,6 +16,8 @@ import {
 } from "../src/config/membership-plans.ts";
 import { BOTTOM_NAV_ITEMS } from "../src/config/site.ts";
 import { verifyWebhookSignature } from "../src/lib/payments/adapter.ts";
+import { getServerAppOrigin, safeRedirectPath } from "../src/lib/auth/redirects.ts";
+import { isOfficialAdminEmail } from "../src/lib/auth/session.ts";
 import { LEGAL_DOCUMENTS } from "../src/config/legal-docs.ts";
 import {
   formatINRFromPaise,
@@ -94,6 +96,37 @@ test("bottom navigation uses plural Levels label and webhook rejects unsigned re
   assert.equal(levelsTab?.label, "Levels");
   assert.equal(translate("en", "nav.level"), "Levels");
   assert.equal(verifyWebhookSignature('{"ok":true}', null), false);
+});
+
+test("OAuth redirect origin never falls back to localhost in production and blocks open redirects", () => {
+  const prevEnv = process.env.NODE_ENV;
+  const prevAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  try {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    const req = new Request("http://localhost:3000/auth/callback");
+    assert.equal(getServerAppOrigin(req), "https://rmcearningapp.vercel.app");
+
+    const fwdReq = new Request("http://localhost:3000/auth/callback", {
+      headers: { "x-forwarded-host": "rmcearningapp.vercel.app" },
+    });
+    assert.equal(getServerAppOrigin(fwdReq), "https://rmcearningapp.vercel.app");
+  } finally {
+    (process.env as Record<string, string | undefined>).NODE_ENV = prevEnv;
+    if (prevAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = prevAppUrl;
+  }
+
+  assert.equal(safeRedirectPath("/admin"), "/admin");
+  assert.equal(safeRedirectPath("https://evil.example"), "/home");
+  assert.equal(safeRedirectPath("//evil.example"), "/home");
+  assert.equal(safeRedirectPath("http://localhost:3000/home"), "/home");
+});
+
+test("official RMC admin email requires verified email flag", () => {
+  assert.equal(isOfficialAdminEmail("support.rmc26@gmail.com", true), true);
+  assert.equal(isOfficialAdminEmail("support.rmc26@gmail.com", false), false);
+  assert.equal(isOfficialAdminEmail("random.user@gmail.com", true), false);
 });
 
 test("Indian rupee and lakh formatting works properly", () => {

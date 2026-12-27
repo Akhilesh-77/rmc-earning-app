@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProviders";
 import { RmcImage, StatusPill } from "@/components/shared/UiPrimitives";
@@ -39,8 +39,31 @@ const ACCOUNT_KEY_MAP: Record<string, string> = {
 };
 
 export default function AccountPage() {
-  const { profile, isAuthenticated, signOut, t } = useApp();
+  const { profile, isAuthenticated, signOut, getAccessToken, t } = useApp();
   const router = useRouter();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // Server-verified role check strictly for UI visibility (API routes enforce independently)
+  useEffect(() => {
+    let active = true;
+    async function checkRole() {
+      if (!isAuthenticated) {
+        if (active) setIsAdmin(false);
+        return;
+      }
+      const token = await getAccessToken();
+      const res = await fetch("/api/auth/me", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }).catch(() => null);
+      if (!res || !res.ok) return;
+      const data = await res.json();
+      if (active) setIsAdmin(Boolean(data.isAdmin));
+    }
+    void checkRole();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, getAccessToken]);
 
   const handleLogout = async () => {
     await signOut();
@@ -91,6 +114,15 @@ export default function AccountPage() {
           >
             {t("account.editProfile")}
           </Link>
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              className="rmc-gold-btn inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-center text-xs font-bold"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Admin Portal
+            </Link>
+          ) : null}
           {!isAuthenticated ? (
             <Link
               href="/login"

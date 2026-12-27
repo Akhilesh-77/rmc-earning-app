@@ -12,12 +12,26 @@ export interface AuthenticatedContext {
   isDemoSession: boolean;
 }
 
+const OFFICIAL_ADMIN_EMAIL = "support.rmc26@gmail.com";
+
 export function getAdminAllowlistEmails(): string[] {
   const raw = process.env.ADMIN_EMAIL_ALLOWLIST || "";
-  return raw
+  const list = raw
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
+  if (!list.includes(OFFICIAL_ADMIN_EMAIL)) {
+    list.push(OFFICIAL_ADMIN_EMAIL);
+  }
+  return list;
+}
+
+export function isOfficialAdminEmail(
+  email: string | null | undefined,
+  emailVerified: boolean
+): boolean {
+  if (!email || !emailVerified) return false;
+  return getAdminAllowlistEmails().includes(email.trim().toLowerCase());
 }
 
 /**
@@ -68,12 +82,8 @@ export async function getAdminRole(
     }
   }
 
-  // Bootstrap allowlist requires verified email
-  if (
-    user.emailVerified &&
-    user.email &&
-    getAdminAllowlistEmails().includes(user.email)
-  ) {
+  // Server-verified allowlist bootstrap (official RMC admin email)
+  if (isOfficialAdminEmail(user.email, user.emailVerified)) {
     return "super_admin";
   }
 

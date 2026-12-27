@@ -6,6 +6,7 @@ import { useApp } from "@/components/providers/AppProviders";
 import { RmcImage } from "@/components/shared/UiPrimitives";
 import { BRAND_ASSETS } from "@/config/assets";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getBrowserAppOrigin } from "@/lib/auth/redirects";
 
 export default function ForgotPasswordPage() {
   const { t } = useApp();
@@ -25,7 +26,7 @@ export default function ForgotPasswordPage() {
     }
     setBusy(true);
     const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${getBrowserAppOrigin()}/login`,
     });
     setBusy(false);
     if (err) {

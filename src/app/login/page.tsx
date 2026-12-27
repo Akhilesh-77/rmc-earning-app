@@ -13,6 +13,7 @@ import {
 import { BRAND_ASSETS } from "@/config/assets";
 import { SITE } from "@/config/site";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getOAuthCallbackUrl } from "@/lib/auth/redirects";
 
 export default function LoginPage() {
   const { supabaseReady, t } = useApp();
@@ -52,7 +53,7 @@ export default function LoginPage() {
     const { error: oauthErr } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/home`,
+        redirectTo: getOAuthCallbackUrl(),
       },
     });
     if (oauthErr) {
@@ -71,16 +72,26 @@ export default function LoginPage() {
       return;
     }
     setBusy(true);
-    const { error: authErr } = await supabase.auth.signInWithPassword({
+    const { data: signData, error: authErr } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
-    setBusy(false);
     if (authErr) {
+      setBusy(false);
       setError(authErr.message || "Invalid email or password.");
       return;
     }
-    router.push("/home");
+    if (signData.session?.access_token) {
+      await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: signData.session.access_token }),
+      }).catch(() => {});
+    }
+    const meRes = await fetch("/api/auth/me").catch(() => null);
+    const meData = meRes && meRes.ok ? await meRes.json() : null;
+    setBusy(false);
+    router.push(meData?.isAdmin ? "/admin" : "/home");
   };
 
   return (
