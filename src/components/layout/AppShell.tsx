@@ -7,6 +7,7 @@ import { BottomNav } from "./BottomNav";
 import { FloatingSupport } from "./FloatingSupport";
 import { useApp } from "@/components/providers/AppProviders";
 import { ModalSheet } from "@/components/shared/UiPrimitives";
+import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
 
 export function AppShell({
   children,
@@ -23,8 +24,22 @@ export function AppShell({
     applyPwaUpdate,
     showInstallHelp,
     setShowInstallHelp,
+    isAuthenticated,
     t,
   } = useApp();
+  const [showOnboarding, setShowOnboarding] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isAuthenticated) return;
+    const id = window.requestAnimationFrame(() => {
+      try {
+        if (localStorage.getItem("rmc_onboarding_done") !== "true") {
+          setShowOnboarding(true);
+        }
+      } catch {}
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [isAuthenticated]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -92,6 +107,11 @@ export function AppShell({
           </div>
         </div>
       </ModalSheet>
+
+      <OnboardingModal
+        open={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
+      />
     </div>
   );
 }

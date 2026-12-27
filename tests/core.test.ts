@@ -15,7 +15,13 @@ import {
   PROPOSED_MEMBERSHIP_PLANS,
 } from "../src/config/membership-plans.ts";
 import { BOTTOM_NAV_ITEMS } from "../src/config/site.ts";
-import { verifyWebhookSignature } from "../src/lib/payments/adapter.ts";
+import crypto from "node:crypto";
+import {
+  verifyPhonePeCallbackSignature,
+  verifyRazorpayPaymentSignature,
+  verifyWebhookSignature,
+} from "../src/lib/payments/adapter.ts";
+import { getWithdrawalWindowStatus } from "../src/lib/wallet/withdrawal-window.ts";
 import { getServerAppOrigin, safeRedirectPath } from "../src/lib/auth/redirects.ts";
 import { isOfficialAdminEmail } from "../src/lib/auth/session.ts";
 import { LEGAL_DOCUMENTS } from "../src/config/legal-docs.ts";
@@ -127,6 +133,72 @@ test("official RMC admin email requires verified email flag", () => {
   assert.equal(isOfficialAdminEmail("support.rmc26@gmail.com", true), true);
   assert.equal(isOfficialAdminEmail("support.rmc26@gmail.com", false), false);
   assert.equal(isOfficialAdminEmail("random.user@gmail.com", true), false);
+});
+
+test("withdrawal window enforces Monday–Friday 9:00 AM–6:00 PM IST (Asia/Kolkata)", () => {
+  // Monday 10:00 IST = 04:30 UTC
+  assert.equal(getWithdrawalWindowStatus(new Date("2026-12-28T04:30:00Z")).isOpen, true);
+  // Wednesday 08:59 IST = 03:29 UTC (closed)
+  assert.equal(getWithdrawalWindowStatus(new Date("2026-12-30T03:29:00Z")).isOpen, false);
+  // Wednesday 09:00 IST = 03:30 UTC (open)
+  assert.equal(getWithdrawalWindowStatus(new Date("2026-12-30T03:30:00Z")).isOpen, true);
+  // Friday 18:00 IST = 12:30 UTC (closed)
+  assert.equal(getWithdrawalWindowStatus(new Date("2027-01-01T12:30:00Z")).isOpen, false);
+  // Saturday 11:00 IST = 05:30 UTC (closed)
+  assert.equal(getWithdrawalWindowStatus(new Date("2026-12-26T05:30:00Z")).isOpen, false);
+  // Sunday 12:00 IST = 06:30 UTC (closed)
+  assert.equal(getWithdrawalWindowStatus(new Date("2026-12-27T06:30:00Z")).isOpen, false);
+});
+
+test("Razorpay and PhonePe HMAC webhook verification passes valid signatures and rejects tampered", () => {
+  const secret = "test_secret_key_12345";
+  const rzpSig = crypto
+    .createHmac("sha256", secret)
+    .update("order_123|pay_456", "utf8")
+    .digest("hex");
+  assert.equal(
+    verifyRazorpayPaymentSignature({
+      orderId: "order_123",
+      paymentId: "pay_456",
+      signature: rzpSig,
+      keySecret: secret,
+    }),
+    true
+  );
+  assert.equal(
+    verifyRazorpayPaymentSignature({
+      orderId: "order_123",
+      paymentId: "pay_tampered",
+      signature: rzpSig,
+      keySecret: secret,
+    }),
+    false
+  );
+
+  const ppeDigest = crypto
+    .createHash("sha256")
+    .update("payloadB64/pg/v1/pay" + secret, "utf8")
+    .digest("hex");
+  assert.equal(
+    verifyPhonePeCallbackSignature({
+      base64Payload: "payloadB64",
+      endpointPath: "/pg/v1/pay",
+      saltKey: secret,
+      saltIndex: "1",
+      xVerifyHeader: `${ppeDigest}###1`,
+    }),
+    true
+  );
+  assert.equal(
+    verifyPhonePeCallbackSignature({
+      base64Payload: "payloadB64",
+      endpointPath: "/pg/v1/pay",
+      saltKey: secret,
+      saltIndex: "1",
+      xVerifyHeader: "bad###1",
+    }),
+    false
+  );
 });
 
 test("Indian rupee and lakh formatting works properly", () => {

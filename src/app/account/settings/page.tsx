@@ -172,9 +172,10 @@ export default function SettingsPage() {
 
         <Link
           href="/tutorial"
-          className="rmc-surface block rounded-2xl p-4 text-sm font-semibold text-[#00D5E8]"
+          className="rmc-surface flex items-center justify-between rounded-2xl p-4 text-sm font-semibold text-[#00D5E8]"
         >
-          {t("home.tutorial")}
+          <span>Help → Replay Tutorial</span>
+          <span className="text-xs text-[var(--text-muted)]">Open</span>
         </Link>
       </div>
     </AppShell>
