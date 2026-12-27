@@ -19,6 +19,7 @@ export default function BankAccountsPage() {
   const [bankName, setBankName] = useState("");
   const [ifsc, setIfsc] = useState("");
   const [accNum, setAccNum] = useState("");
+  const [upiId, setUpiId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const handleAdd = (e: React.FormEvent) => {
@@ -29,6 +30,7 @@ export default function BankAccountsPage() {
       bankName,
       ifscCode: ifsc,
       accountNumber: accNum,
+      upiId,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message || "Invalid bank details.");
@@ -49,6 +51,7 @@ export default function BankAccountsPage() {
     setBankName("");
     setIfsc("");
     setAccNum("");
+    setUpiId("");
   };
 
   return (
@@ -92,6 +95,16 @@ export default function BankAccountsPage() {
             className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#00D5E8] focus:outline-none"
           />
         </div>
+        <input
+          type="text"
+          value={upiId}
+          onChange={(e) => setUpiId(e.target.value.trim())}
+          placeholder="UPI ID (optional, e.g. name@bank)"
+          className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#00D5E8] focus:outline-none"
+        />
+        <p className="m-0 text-[11px] text-[var(--text-muted)]">
+          Never enter UPI PIN, OTP, card CVV, or banking passwords. Bank details are never saved in browser localStorage.
+        </p>
         {error ? <p className="m-0 text-xs text-pink-400">{error}</p> : null}
         <button
           type="submit"

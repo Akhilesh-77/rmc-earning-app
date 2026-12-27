@@ -48,12 +48,25 @@ export async function GET(request: Request) {
       const email = (user.email || "").toLowerCase();
       const emailVerified = Boolean(user.email_confirmed_at);
       const isAdmin = isOfficialAdminEmail(email, emailVerified);
+      let isProfileComplete = false;
 
       const admin = getSupabaseAdminClient();
       if (admin) {
-        const memberCode = `RMC-${user.id.slice(0, 6).toUpperCase()}`;
-        await admin.from("profiles").upsert(
-          {
+        // Check existing profile before upsert so we don't overwrite completed fields
+        const { data: existingProfile } = await admin
+          .from("profiles")
+          .select("user_id, phone_optional, registration_completed")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        isProfileComplete = Boolean(
+          existingProfile?.registration_completed &&
+            existingProfile?.phone_optional
+        );
+
+        if (!existingProfile) {
+          const memberCode = `RMC-${user.id.slice(0, 6).toUpperCase()}`;
+          await admin.from("profiles").insert({
             user_id: user.id,
             member_code: memberCode,
             email: email || null,
@@ -63,12 +76,19 @@ export async function GET(request: Request) {
               (user.user_metadata?.name as string) ||
               "",
             avatar_url: (user.user_metadata?.avatar_url as string) || null,
+            registration_completed: false,
             last_login_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        );
+          });
+        } else {
+          await admin
+            .from("profiles")
+            .update({
+              email_verified: emailVerified,
+              last_login_at: new Date().toISOString(),
+            })
+            .eq("user_id", user.id);
+        }
 
-        // Automatically record official verified RMC admin in admin_users + audit log
         if (isAdmin) {
           await admin.from("admin_users").upsert(
             {
@@ -90,7 +110,13 @@ export async function GET(request: Request) {
         }
       }
 
-      const defaultDestination = isAdmin ? "/admin" : "/home";
+      // Admin -> /admin | New/incomplete user -> /complete-profile | Existing completed -> /home
+      const defaultDestination = isAdmin
+        ? "/admin"
+        : isProfileComplete
+          ? "/home"
+          : "/complete-profile";
+
       const safeNext = requestedNext
         ? safeRedirectPath(requestedNext, defaultDestination)
         : defaultDestination;

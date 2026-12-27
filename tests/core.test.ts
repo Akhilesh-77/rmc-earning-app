@@ -38,6 +38,7 @@ import {
   validateWatchRequirement,
 } from "../src/lib/rewards/engine.ts";
 import { translate } from "../src/lib/i18n/translations.ts";
+import { normalizeIndianMobile } from "../src/app/api/profile/complete/route.ts";
 import {
   bankAccountSchema,
   consentAcceptanceSchema,
@@ -296,9 +297,22 @@ test("validation schemas enforce IFSC, OTP, and explicit legal consent", () => {
       bankName: "HDFC Bank",
       ifscCode: "HDFC0001234",
       accountNumber: "12345678901",
+      upiId: "riya@okhdfcbank",
     }).success,
     true
   );
+  assert.equal(
+    bankAccountSchema.safeParse({
+      accountHolderName: "Riya Sharma",
+      bankName: "HDFC Bank",
+      ifscCode: "HDFC0001234",
+      accountNumber: "12345678901",
+      upiId: "not-a-upi",
+    }).success,
+    false
+  );
+  assert.equal(normalizeIndianMobile("+91 98765 43210"), "9876543210");
+  assert.equal(normalizeIndianMobile("12345"), null);
   assert.equal(
     otpVerifySchema.safeParse({ email: "a@b.com", code: "123456" }).success,
     true

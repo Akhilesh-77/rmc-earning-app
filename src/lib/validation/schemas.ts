@@ -54,6 +54,12 @@ export const bankAccountSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{9,18}$/, "Enter a valid account number (9–18 digits)."),
+  upiId: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/, "Enter a valid UPI ID (e.g. name@bank).")
+    .optional()
+    .or(z.literal("")),
 });
 
 export const kycSubmissionSchema = z.object({
