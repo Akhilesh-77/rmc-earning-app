@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, Lock, Plus, Search, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Download, Loader2, Lock, Plus, Search, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProviders";
 import {
@@ -82,7 +83,9 @@ interface AuditLogRow {
 }
 
 export default function AdminDashboardPage() {
-  const { isAuthenticated, getAccessToken } = useApp();
+  const router = useRouter();
+  const { isAuthenticated, authLoading, getAccessToken } = useApp();
+  const [verifying, setVerifying] = useState(true);
   const [tab, setTab] = useState<AdminTab>("overview");
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
@@ -102,14 +105,15 @@ export default function AdminDashboardPage() {
   const [bulkMsg, setBulkMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading) return;
     let active = true;
     async function load() {
       const token = await getAccessToken();
       if (!token) {
         if (active) {
-          setAuthError(
-            "Sign in with the authorised administrator account (support.rmc26@gmail.com) via Supabase Auth."
-          );
+          setAuthError("Administrator sign-in required.");
+          setVerifying(false);
+          router.replace("/login?next=/admin");
         }
         return;
       }
@@ -118,11 +122,11 @@ export default function AdminDashboardPage() {
       });
       if (!res.ok) {
         if (active) {
-          setAuthError(
-            res.status === 403
-              ? "Your account does not have administrator permissions."
-              : "Authentication required."
-          );
+          setAuthError("Access denied. This page is restricted to the official RMC administrator.");
+          setVerifying(false);
+          if (res.status === 403) {
+            window.setTimeout(() => router.replace("/home"), 1200);
+          }
         }
         return;
       }
@@ -130,13 +134,14 @@ export default function AdminDashboardPage() {
       if (active) {
         setAuthError(null);
         setOverview(data);
+        setVerifying(false);
       }
     }
     void load();
     return () => {
       active = false;
     };
-  }, [isAuthenticated, getAccessToken]);
+  }, [authLoading, isAuthenticated, getAccessToken, router]);
 
   const loadUsers = async () => {
     const token = await getAccessToken();
@@ -267,34 +272,62 @@ export default function AdminDashboardPage() {
     setBulkText("");
   };
 
+  // STRICT GUARD: Never render admin tabs, KPIs, or controls to non-admins
+  if (authLoading || verifying) {
+    return (
+      <AppShell>
+        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#FFD447]" />
+          <p className="m-0 text-sm font-semibold text-[var(--text-secondary)]">
+            Verifying administrator access...
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (authError || !overview) {
+    return (
+      <AppShell>
+        <div className="mx-auto mt-10 max-w-md rmc-surface-elevated rounded-3xl border border-pink-400/40 p-6 text-center">
+          <Lock className="mx-auto h-10 w-10 text-pink-400" />
+          <h1 className="m-0 mt-3 text-lg font-extrabold text-[var(--text-primary)]">
+            Access Restricted
+          </h1>
+          <p className="m-0 mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+            {authError || "This portal is restricted to the official RMC administrator account."}
+          </p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Link
+              href="/home"
+              className="rmc-gradient-btn rounded-xl px-4 py-2 text-xs font-bold"
+            >
+              Back to Home
+            </Link>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
       <PageTitleBar
         title="RMC Admin Portal"
-        backHref="/account"
+        backHref="/home"
         rightSlot={
-          <StatusPill
-            label={overview ? overview.role : "RBAC Protected"}
-            tone={overview ? "green" : "pink"}
-          />
+          <StatusPill label={overview.role} tone="green" />
         }
       />
 
-      {authError ? (
-        <div className="rmc-surface mb-4 flex items-start gap-3 rounded-2xl border-pink-400/40 p-4 text-xs">
-          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-pink-400" />
-          <div>
-            <p className="m-0 font-bold text-[var(--text-primary)]">
-              Access restricted
-            </p>
-            <p className="m-0 mt-1 text-[var(--text-secondary)]">{authError}</p>
-            <Link
-              href="/login"
-              className="mt-2 inline-block font-semibold text-[#00D5E8]"
-            >
-              Sign in as Administrator
-            </Link>
-          </div>
+      {overview.mode === "schema_missing" ? (
+        <div className="mb-4 rounded-2xl border border-amber-400/50 bg-amber-500/10 p-4 text-xs text-[var(--text-primary)]">
+          <p className="m-0 font-bold text-[#FFD447]">
+            Database tables not created yet (code 42P01)
+          </p>
+          <p className="m-0 mt-1 text-[var(--text-secondary)]">
+            Open Supabase SQL Editor, paste <code>supabase/COMPLETE_SETUP.sql</code>, and click Run once to create all tables, RLS policies, levels, and sample videos.
+          </p>
         </div>
       ) : null}
 

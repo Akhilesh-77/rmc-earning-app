@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
 import { BOTTOM_NAV_ITEMS } from "@/config/site";
 import { useApp } from "@/components/providers/AppProviders";
 import { RmcImage } from "@/components/shared/UiPrimitives";
@@ -12,7 +13,7 @@ const ROUND_ICON_IDS = new Set(["level", "earnings"]);
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { t } = useApp();
+  const { t, isAdmin } = useApp();
 
   return (
     <nav
@@ -20,7 +21,12 @@ export function BottomNav() {
       className="rmc-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] backdrop-blur-lg"
       style={{ backgroundColor: "var(--nav-bg)" }}
     >
-      <div className="mx-auto grid max-w-4xl grid-cols-5 items-center px-1 pt-2">
+      <div
+        className={cn(
+          "mx-auto grid max-w-4xl items-center px-1 pt-2",
+          isAdmin ? "grid-cols-6" : "grid-cols-5"
+        )}
+      >
         {BOTTOM_NAV_ITEMS.map((item) => {
           const isActive =
             pathname === item.href ||
@@ -87,6 +93,34 @@ export function BottomNav() {
             </Link>
           );
         })}
+
+        {/* Admin-only navigation tab (hidden from normal users and guests) */}
+        {isAdmin ? (
+          <Link
+            href="/admin"
+            aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+            className={cn(
+              "flex flex-col items-center justify-center gap-1 rounded-xl py-1 text-center transition",
+              pathname.startsWith("/admin")
+                ? "text-[#FFD447]"
+                : "text-[var(--text-muted)] hover:text-[#FFD447]"
+            )}
+          >
+            <div
+              className={cn(
+                "flex h-11 w-11 items-center justify-center rounded-xl transition",
+                pathname.startsWith("/admin")
+                  ? "bg-amber-400/25 ring-2 ring-[#FFD447] shadow-[0_0_12px_rgba(255,212,71,0.4)]"
+                  : "bg-amber-400/10 ring-1 ring-amber-400/35"
+              )}
+            >
+              <ShieldCheck className="h-6 w-6 text-[#FFD447]" />
+            </div>
+            <span className="text-[11px] font-bold leading-tight text-[#FFD447]">
+              Admin
+            </span>
+          </Link>
+        ) : null}
       </div>
     </nav>
   );

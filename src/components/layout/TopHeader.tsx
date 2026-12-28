@@ -2,14 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Moon, Sun } from "lucide-react";
+import { Moon, ShieldCheck, Sun } from "lucide-react";
 import { BRAND_ASSETS } from "@/config/assets";
 import { SUPPORTED_LANGUAGES } from "@/config/site";
 import { useApp } from "@/components/providers/AppProviders";
 import { RmcImage } from "@/components/shared/UiPrimitives";
 
 export function TopHeader() {
-  const { theme, toggleTheme, language, setLanguage, notifications, t } = useApp();
+  const { theme, toggleTheme, language, setLanguage, notifications, isAdmin, t } = useApp();
   const [langOpen, setLangOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const lastYRef = useRef(0);
@@ -91,18 +91,29 @@ export function TopHeader() {
           ) : null}
         </div>
 
-        {/* Centre: Larger round RMC Logo */}
-        <Link
-          href="/home"
-          className="flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00D5E8]"
-          aria-label="RMC Home"
-        >
-          <RmcImage
-            src={BRAND_ASSETS.logoRound}
-            alt="RMC — Real Movie Company"
-            className="h-[68px] w-[68px] rounded-full drop-shadow-[0_0_14px_rgba(0,213,232,0.38)] transition-transform hover:scale-105"
-          />
-        </Link>
+        {/* Centre: Larger round RMC Logo (links directly to /admin for verified admin) */}
+        <div className="flex items-center gap-2">
+          <Link
+            href={isAdmin ? "/admin" : "/home"}
+            className="flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00D5E8]"
+            aria-label={isAdmin ? "RMC Admin Portal" : "RMC Home"}
+          >
+            <RmcImage
+              src={BRAND_ASSETS.logoRound}
+              alt="RMC — Real Movie Company"
+              className="h-[68px] w-[68px] rounded-full drop-shadow-[0_0_14px_rgba(0,213,232,0.38)] transition-transform hover:scale-105"
+            />
+          </Link>
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              className="hidden items-center gap-1 rounded-full border border-[#FFD447]/60 bg-amber-400/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-[#FFD447] sm:inline-flex"
+            >
+              <ShieldCheck className="h-3 w-3" />
+              Admin
+            </Link>
+          ) : null}
+        </div>
 
         {/* Right: Notifications + Theme toggle */}
         <div className="flex items-center gap-2">

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders";
 import { RmcImage, StatusPill } from "@/components/shared/UiPrimitives";
+import { TurnstileWidget } from "@/components/shared/TurnstileWidget";
 import { BRAND_ASSETS } from "@/config/assets";
 import { SUPPORTED_LANGUAGES, type LanguageCode } from "@/config/site";
 import { completeProfileSchema } from "@/lib/validation/schemas";
@@ -37,6 +38,7 @@ export default function CompleteProfilePage() {
   const [ifscCode, setIfscCode] = useState("");
   const [upiId, setUpiId] = useState("");
   const [acceptAgreement, setAcceptAgreement] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,7 +90,10 @@ export default function CompleteProfilePage() {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify({
+          ...parsed.data,
+          turnstileToken,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -297,6 +302,9 @@ export default function CompleteProfilePage() {
               </span>
             </p>
           </div>
+
+          {/* Human verification (Cloudflare Turnstile when configured) */}
+          <TurnstileWidget onToken={setTurnstileToken} />
 
           {/* Mandatory UNCHECKED agreement checkbox */}
           <label className="rmc-surface flex cursor-pointer items-start gap-2.5 rounded-2xl p-3.5">

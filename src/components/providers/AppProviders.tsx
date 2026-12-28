@@ -60,6 +60,8 @@ interface AppContextValue {
   supabaseUser: User | null;
   profile: UserProfile;
   isAuthenticated: boolean;
+  isAdmin: boolean;
+  adminRole: string | null;
   signOut: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
   refreshUserData: () => Promise<void>;
@@ -112,6 +114,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [isOnline, setIsOnline] = useState(true);
   const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
   const [dbProfile, setDbProfile] = useState<Partial<UserProfile> | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminRole, setAdminRole] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(supabaseReady);
   const [pushPermission, setPushPermission] = useState<
     NotificationPermission | "unsupported"
@@ -365,6 +369,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
     setSupabaseUser(null);
     setDbProfile(null);
+    setIsAdmin(false);
+    setAdminRole(null);
     setBankAccounts(EMPTY_BANK_ACCOUNTS);
   }, []);
 
@@ -385,6 +391,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       ]);
       if (meRes.ok) {
         const me = await meRes.json();
+        setIsAdmin(Boolean(me.authenticated && me.isAdmin));
+        setAdminRole(me.authenticated ? me.role || null : null);
         if (me.authenticated && me.profile) {
           setDbProfile({
             memberCode: me.profile.memberCode,
@@ -568,6 +576,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       supabaseUser,
       profile,
       isAuthenticated: Boolean(supabaseUser),
+      isAdmin,
+      adminRole,
       signOut,
       getAccessToken,
       refreshUserData,
@@ -621,6 +631,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       authLoading,
       supabaseUser,
       profile,
+      isAdmin,
+      adminRole,
       signOut,
       getAccessToken,
       refreshUserData,

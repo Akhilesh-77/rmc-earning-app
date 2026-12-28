@@ -20,6 +20,10 @@ const dynamicDirs = [
     src: path.join(root, "src", "app", "auth", "callback"),
     bak: path.join(root, ".auth-callback-gh-pages-backup"),
   },
+  {
+    src: path.join(root, "src", "proxy.ts"),
+    bak: path.join(root, ".proxy-gh-pages-backup.ts"),
+  },
 ];
 
 try {

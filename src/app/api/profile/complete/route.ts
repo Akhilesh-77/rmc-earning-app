@@ -3,6 +3,7 @@ import { getRequestUser } from "@/lib/auth/session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { getLegalDocument, legalDocumentContentText } from "@/config/legal-docs";
 import { getIpPrefix, sha256Hex } from "@/lib/security/crypto";
+import { verifyTurnstileToken } from "@/lib/security/turnstile";
 import { completeProfileSchema, normalizeIndianMobile } from "@/lib/validation/schemas";
 import { maskAccountNumber } from "@/lib/utils";
 
@@ -17,6 +18,17 @@ export async function POST(request: NextRequest) {
     }
 
     const json = await request.json();
+    const humanCheck = await verifyTurnstileToken({
+      token: typeof json?.turnstileToken === "string" ? json.turnstileToken : null,
+      remoteIp: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+    });
+    if (!humanCheck.ok) {
+      return NextResponse.json(
+        { error: humanCheck.error || "Please complete the human verification check." },
+        { status: 400 }
+      );
+    }
+
     const parsed = completeProfileSchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(
