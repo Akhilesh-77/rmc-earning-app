@@ -40,7 +40,10 @@ export async function POST(request: NextRequest) {
     const supabase = getSupabaseAdminClient();
     if (!supabase) {
       return NextResponse.json(
-        { error: "Database service is not configured yet." },
+        {
+          error:
+            "Missing SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) in Vercel Environment Variables. Add it from Supabase → Settings → API Keys and redeploy.",
+        },
         { status: 503 }
       );
     }
