@@ -5,6 +5,12 @@ import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { getServerAppOrigin, safeRedirectPath } from "@/lib/auth/redirects";
 import { isOfficialAdminEmail } from "@/lib/auth/session";
 
+type CookieToSet = {
+  name: string;
+  value: string;
+  options?: Parameters<NextResponse["cookies"]["set"]>[2];
+};
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const origin = getServerAppOrigin(request);
@@ -25,6 +31,8 @@ export async function GET(request: Request) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   ) {
     const cookieStore = await cookies();
+    const pendingCookies: CookieToSet[] = [];
+
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -34,9 +42,14 @@ export async function GET(request: Request) {
             return cookieStore.getAll();
           },
           setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
+            cookiesToSet.forEach(({ name, value, options }) => {
+              pendingCookies.push({ name, value, options });
+              try {
+                cookieStore.set(name, value, options);
+              } catch {
+                // Cookie will still be attached directly to the redirect response
+              }
+            });
           },
         },
       }
@@ -52,7 +65,7 @@ export async function GET(request: Request) {
 
       const admin = getSupabaseAdminClient();
       if (admin) {
-        // Check existing profile before upsert so we don't overwrite completed fields
+        // Check existing profile before upsert so we never overwrite completed fields
         const { data: existingProfile } = await admin
           .from("profiles")
           .select("user_id, phone_optional, registration_completed")
@@ -122,6 +135,10 @@ export async function GET(request: Request) {
         : defaultDestination;
 
       const response = NextResponse.redirect(`${origin}${safeNext}`);
+      // Explicitly attach all Supabase SSR auth cookies to the redirect response
+      pendingCookies.forEach(({ name, value, options }) => {
+        response.cookies.set(name, value, options);
+      });
       response.cookies.set("rmc_sb_token", data.session.access_token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",

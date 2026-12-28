@@ -1,17 +1,27 @@
-const PRODUCTION_APP_URL = "https://rmcearningapp.vercel.app";
+export const PRODUCTION_APP_URL = "https://rmcearningapp.vercel.app";
 
 /**
  * Resolves the canonical application origin safely.
- * - Browser: always uses window.location.origin (localhost in dev, vercel domain in prod).
- * - Server: prefers NEXT_PUBLIC_APP_URL, then x-forwarded-host, and NEVER falls back
- *   to localhost in production.
+ * - Production builds NEVER return localhost/127.0.0.1.
+ * - Local `next dev` uses localhost so local development keeps working.
  */
 export function getBrowserAppOrigin(): string {
-  if (typeof window !== "undefined" && window.location?.origin) {
-    return window.location.origin.replace(/\/$/, "");
-  }
+  const isDev = process.env.NODE_ENV === "development";
   const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (envUrl) return envUrl.replace(/\/$/, "");
+
+  if (typeof window !== "undefined" && window.location?.origin) {
+    const isLocalHost =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    if (!isLocalHost || isDev) {
+      return window.location.origin.replace(/\/$/, "");
+    }
+  }
+
+  if (envUrl && !(envUrl.includes("localhost") && !isDev)) {
+    return envUrl.replace(/\/$/, "");
+  }
+
   return PRODUCTION_APP_URL;
 }
 

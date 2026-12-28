@@ -2,7 +2,7 @@
  * Security rule: NEVER cache wallet balances, payment records, KYC,
  * withdrawal statuses, or authenticated API responses.
  */
-const CACHE_NAME = "rmc-shell-v2";
+const CACHE_NAME = "rmc-shell-v3";
 const STATIC_ASSETS = ["/offline.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -80,6 +80,10 @@ self.addEventListener("fetch", (event) => {
   if (
     request.method !== "GET" ||
     url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/auth/") ||
+    url.pathname.startsWith("/login") ||
+    url.pathname.startsWith("/register") ||
+    url.pathname.startsWith("/complete-profile") ||
     url.pathname.startsWith("/admin") ||
     url.pathname.startsWith("/wallet") ||
     url.pathname.startsWith("/earnings") ||

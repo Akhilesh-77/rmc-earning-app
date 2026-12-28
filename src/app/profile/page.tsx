@@ -1,22 +1,37 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProviders";
 import { PageTitleBar, PreviewNotice, StatusPill } from "@/components/shared/UiPrimitives";
 import { profileUpdateSchema } from "@/lib/validation/schemas";
 
 export default function ProfilePage() {
-  const { profile, isAuthenticated } = useApp();
+  const { profile, isAuthenticated, getAccessToken, refreshUserData } = useApp();
   const [fullName, setFullName] = useState(profile.fullName);
   const [phone, setPhone] = useState(profile.phoneOptional || "");
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      setFullName(profile.fullName);
+      setPhone(profile.phoneOptional || "");
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [profile.fullName, profile.phoneOptional]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
     setError(null);
+
+    if (!isAuthenticated) {
+      setError("Please sign in with Google to save profile changes.");
+      return;
+    }
+
     const parsed = profileUpdateSchema.safeParse({
       fullName,
       phoneOptional: phone,
@@ -25,11 +40,30 @@ export default function ProfilePage() {
       setError(parsed.error.issues[0]?.message || "Check your inputs.");
       return;
     }
-    setMessage(
-      isAuthenticated
-        ? "Validated locally. Connect Supabase profile update endpoint to persist."
-        : "Sign in to save profile changes."
-    );
+
+    setBusy(true);
+    try {
+      const token = await getAccessToken();
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(parsed.data),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not save profile.");
+        return;
+      }
+      await refreshUserData();
+      setMessage("Profile saved to database.");
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -37,7 +71,7 @@ export default function ProfilePage() {
       <PageTitleBar title="Profile" backHref="/account" />
 
       {!isAuthenticated ? (
-        <PreviewNotice text="Sign in with Supabase Auth to load and edit your real member profile. Mobile-number changes require verification." />
+        <PreviewNotice text="Sign in with Google to load and edit your real member profile. Mobile numbers must be unique." />
       ) : null}
 
       <form onSubmit={handleSave} className="rmc-surface space-y-4 rounded-3xl p-4">
@@ -69,13 +103,15 @@ export default function ProfilePage() {
         </label>
 
         <label className="block text-xs font-semibold text-[var(--text-secondary)]">
-          Mobile number (optional)
+          Mobile number (unique, 10 digits)
           <input
             type="tel"
+            inputMode="numeric"
+            maxLength={10}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
             placeholder="10-digit Indian mobile"
-            className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#00D5E8] focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5 text-sm font-mono text-[var(--text-primary)] focus:border-[#00D5E8] focus:outline-none"
           />
         </label>
 
@@ -84,9 +120,10 @@ export default function ProfilePage() {
 
         <button
           type="submit"
-          className="rmc-gradient-btn w-full rounded-xl py-2.5 text-xs font-semibold"
+          disabled={busy || !isAuthenticated}
+          className="rmc-gradient-btn w-full rounded-xl py-2.5 text-xs font-semibold disabled:opacity-50"
         >
-          Save Profile
+          {busy ? "Saving..." : "Save Profile"}
         </button>
       </form>
     </AppShell>

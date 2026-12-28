@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Shield } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders";
+import { GoogleSignInButton } from "@/components/shared/GoogleSignInButton";
 import {
   PreviewNotice,
   RmcImage,
@@ -12,8 +12,6 @@ import {
 } from "@/components/shared/UiPrimitives";
 import { BRAND_ASSETS } from "@/config/assets";
 import { SUPPORTED_LANGUAGES, type LanguageCode } from "@/config/site";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { getOAuthCallbackUrl } from "@/lib/auth/redirects";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -30,26 +28,10 @@ export default function RegisterPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleGoogleRegister = async () => {
-    if (!acceptAgreement) {
-      setError("Please accept the User Agreement and Privacy Policy first.");
-      return;
-    }
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError("Supabase Auth is not configured yet.");
-      return;
-    }
-    setBusy(true);
-    const { error: oauthErr } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: getOAuthCallbackUrl() },
-    });
-    if (oauthErr) {
-      setError(oauthErr.message);
-      setBusy(false);
-    }
-  };
+  const checkAgreementBeforeGoogle = () =>
+    acceptAgreement
+      ? null
+      : "Please accept the User Agreement and Privacy Policy first.";
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,15 +189,12 @@ export default function RegisterPage() {
             {busy ? "Creating account..." : "Create Account"}
           </button>
 
-          <button
-            type="button"
+          <GoogleSignInButton
+            label="Continue with Google"
             disabled={!acceptAgreement || busy}
-            onClick={() => void handleGoogleRegister()}
-            className="rmc-surface flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Shield className="h-4 w-4 text-[#00D5E8]" />
-            Continue with Google
-          </button>
+            onError={setError}
+            beforeStart={checkAgreementBeforeGoogle}
+          />
         </form>
 
         <div className="mt-4 text-center text-xs text-[var(--text-secondary)]">

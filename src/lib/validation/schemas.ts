@@ -49,6 +49,39 @@ export const profileUpdateSchema = z.object({
     .optional(),
 });
 
+export const completeProfileSchema = z.object({
+  firstName: z.string().trim().min(2, "Enter your first name.").max(50),
+  lastName: z.string().trim().max(50).optional().or(z.literal("")),
+  mobile: z.string().trim().min(10, "Enter a valid 10-digit Indian mobile number."),
+  language: z.enum(["en", "hi", "ta", "te", "mr", "kn"]).default("en"),
+  accountHolderName: z
+    .string()
+    .trim()
+    .min(2, "Enter the bank account holder name.")
+    .max(100),
+  bankName: z.string().trim().min(2, "Enter your bank name.").max(100),
+  accountNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{9,18}$/, "Enter a valid bank account number (9–18 digits)."),
+  ifscCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, "Enter a valid 11-character IFSC code (e.g. HDFC0001234)."),
+  upiId: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/, "Enter a valid UPI ID (e.g. name@bank).")
+    .optional()
+    .or(z.literal("")),
+  acceptAgreement: z.literal(true, {
+    errorMap: () => ({
+      message: "Please accept the User Agreement and Privacy Policy to continue.",
+    }),
+  }),
+});
+
 export const bankAccountSchema = z.object({
   accountHolderName: z.string().trim().min(2).max(100),
   bankName: z.string().trim().min(2).max(100),

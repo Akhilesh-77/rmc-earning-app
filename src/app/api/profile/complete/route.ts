@@ -1,28 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { getRequestUser } from "@/lib/auth/session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { getLegalDocument, legalDocumentContentText } from "@/config/legal-docs";
 import { getIpPrefix, sha256Hex } from "@/lib/security/crypto";
-import { normalizeIndianMobile } from "@/lib/validation/schemas";
-
-const completeProfileSchema = z.object({
-  fullName: z.string().trim().min(2, "Enter your full name.").max(80),
-  mobile: z.string().trim().min(10, "Enter a valid 10-digit Indian mobile number."),
-  language: z.enum(["en", "hi", "ta", "te", "mr", "kn"]).default("en"),
-  acceptAgreement: z.literal(true, {
-    errorMap: () => ({
-      message: "Please accept the User Agreement and Privacy Policy.",
-    }),
-  }),
-});
+import { completeProfileSchema, normalizeIndianMobile } from "@/lib/validation/schemas";
+import { maskAccountNumber } from "@/lib/utils";
 
 export async function POST(request: NextRequest) {
   try {
     const user = await getRequestUser(request);
     if (!user) {
       return NextResponse.json(
-        { error: "Please sign in to complete your registration." },
+        { error: "Please sign in with Google to complete your account." },
         { status: 401 }
       );
     }
@@ -44,15 +33,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const fullName = [parsed.data.firstName.trim(), (parsed.data.lastName || "").trim()]
+      .filter(Boolean)
+      .join(" ");
+
     const supabase = getSupabaseAdminClient();
     if (!supabase) {
       return NextResponse.json(
-        { error: "Database service is not configured." },
+        { error: "Database service is not configured yet." },
         { status: 503 }
       );
     }
 
-    // Check if another user already owns this mobile number
+    // 1. Ensure unique mobile number across all users
     const { data: existingOwner } = await supabase
       .from("profiles")
       .select("user_id")
@@ -71,25 +64,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Safe profile update/upsert (never allows changing admin roles or overwriting another user)
+    // 2. Safely upsert profile (never modifies admin roles or overwrites another user)
     const memberCode = `RMC-${user.uid.slice(0, 6).toUpperCase()}`;
-    const { error: upsertErr } = await supabase.from("profiles").upsert(
+    const baseProfile = {
+      user_id: user.uid,
+      member_code: memberCode,
+      email: user.email || null,
+      email_verified: user.emailVerified,
+      full_name: fullName,
+      phone_optional: normalizedMobile,
+      onboarded_at: new Date().toISOString(),
+    };
+
+    let profileResult = await supabase.from("profiles").upsert(
       {
-        user_id: user.uid,
-        member_code: memberCode,
-        email: user.email || null,
-        email_verified: user.emailVerified,
-        full_name: parsed.data.fullName,
-        phone_optional: normalizedMobile,
+        ...baseProfile,
         preferred_language: parsed.data.language,
         registration_completed: true,
-        onboarded_at: new Date().toISOString(),
       },
       { onConflict: "user_id" }
     );
 
-    if (upsertErr) {
-      if (upsertErr.code === "23505") {
+    // Graceful retry if migration 0008 columns haven't been run yet
+    if (profileResult.error?.code === "42703") {
+      profileResult = await supabase
+        .from("profiles")
+        .upsert(baseProfile, { onConflict: "user_id" });
+    }
+
+    if (profileResult.error) {
+      if (profileResult.error.code === "23505") {
         return NextResponse.json(
           {
             error:
@@ -100,16 +104,71 @@ export async function POST(request: NextRequest) {
         );
       }
       return NextResponse.json(
-        { error: "Could not save profile. Please try again." },
+        { error: "Could not save your profile. Please try again." },
         { status: 500 }
       );
     }
 
+    // 3. Save language preference
     await supabase.from("user_preferences").upsert(
       { user_id: user.uid, language: parsed.data.language },
       { onConflict: "user_id" }
     );
 
+    // 4. Save masked bank account details (never plaintext account number!)
+    const maskedAccount = maskAccountNumber(parsed.data.accountNumber);
+    const payoutToken = `sha256:${sha256Hex(
+      `${parsed.data.ifscCode}:${parsed.data.accountNumber}`
+    )}`;
+
+    const { data: existingBank } = await supabase
+      .from("bank_accounts")
+      .select("id")
+      .eq("user_id", user.uid)
+      .eq("payout_token", payoutToken)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (!existingBank) {
+      await supabase
+        .from("bank_accounts")
+        .update({ is_primary: false })
+        .eq("user_id", user.uid)
+        .eq("is_primary", true);
+
+      const baseBank: Record<string, unknown> = {
+        user_id: user.uid,
+        account_holder_name: parsed.data.accountHolderName,
+        bank_name: parsed.data.bankName,
+        ifsc_code: parsed.data.ifscCode,
+        masked_account_number: maskedAccount,
+        payout_token: payoutToken,
+        verification_status: "pending",
+        is_primary: true,
+        is_active: true,
+      };
+
+      const insertBank: Record<string, unknown> = parsed.data.upiId
+        ? { ...baseBank, upi_id: parsed.data.upiId }
+        : baseBank;
+
+      let bankRes = await supabase
+        .from("bank_accounts")
+        .insert(insertBank);
+
+      if (bankRes.error?.code === "42703") {
+        bankRes = await supabase.from("bank_accounts").insert(baseBank);
+      }
+
+      if (bankRes.error) {
+        return NextResponse.json(
+          { error: "Profile saved, but bank details could not be stored. Please try again." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // 5. Record versioned consent acceptance
     const ua = getLegalDocument("user-agreement");
     const pp = getLegalDocument("privacy-policy");
     const hash = sha256Hex(
@@ -130,11 +189,18 @@ export async function POST(request: NextRequest) {
       { onConflict: "user_id,agreement_version" }
     );
 
-    await supabase.rpc("ensure_user_referral_code", { p_user_id: user.uid });
+    // 6. Generate unique backend referral code (best-effort)
+    try {
+      await supabase.rpc("ensure_user_referral_code", { p_user_id: user.uid });
+    } catch {
+      // Optional if RPC migration not yet run
+    }
 
     return NextResponse.json({
       ok: true,
       registrationCompleted: true,
+      fullName,
+      maskedAccountNumber: maskedAccount,
       redirectTo: "/home",
     });
   } catch {

@@ -62,6 +62,7 @@ interface AppContextValue {
   isAuthenticated: boolean;
   signOut: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
+  refreshUserData: () => Promise<void>;
   // Push notifications
   pushPermission: NotificationPermission | "unsupported";
   requestPushPermission: () => Promise<NotificationPermission | "unsupported">;
@@ -110,6 +111,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [textSize, setTextSizeState] = useState<TextSizePref>("medium");
   const [isOnline, setIsOnline] = useState(true);
   const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
+  const [dbProfile, setDbProfile] = useState<Partial<UserProfile> | null>(null);
   const [authLoading, setAuthLoading] = useState(supabaseReady);
   const [pushPermission, setPushPermission] = useState<
     NotificationPermission | "unsupported"
@@ -362,6 +364,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     }
     await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
     setSupabaseUser(null);
+    setDbProfile(null);
+    setBankAccounts(EMPTY_BANK_ACCOUNTS);
   }, []);
 
   const getAccessToken = useCallback(async () => {
@@ -370,6 +374,47 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
   }, []);
+
+  const refreshUserData = useCallback(async () => {
+    const token = await getAccessToken();
+    const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+    try {
+      const [meRes, bankRes] = await Promise.all([
+        fetch("/api/auth/me", { headers }),
+        fetch("/api/account/bank-accounts", { headers }),
+      ]);
+      if (meRes.ok) {
+        const me = await meRes.json();
+        if (me.authenticated && me.profile) {
+          setDbProfile({
+            memberCode: me.profile.memberCode,
+            fullName: me.profile.fullName,
+            phoneOptional: me.profile.phoneOptional || undefined,
+            avatarUrl: me.profile.avatarUrl || undefined,
+            kycStatus: me.profile.kycStatus,
+            accountStatus: me.profile.accountStatus,
+            createdAt: me.profile.createdAt || undefined,
+          });
+        }
+      }
+      if (bankRes.ok) {
+        const bankData = await bankRes.json();
+        if (Array.isArray(bankData.accounts)) {
+          setBankAccounts(bankData.accounts);
+        }
+      }
+    } catch {
+      // Keep existing state on transient network errors
+    }
+  }, [getAccessToken]);
+
+  useEffect(() => {
+    if (!supabaseUser) return;
+    const id = window.requestAnimationFrame(() => {
+      void refreshUserData();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [supabaseUser, refreshUserData]);
 
   const acknowledgeAnnouncement = useCallback((id: string) => {
     setAcknowledgedAnnouncementIds((prev) => {
@@ -485,21 +530,25 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     if (!supabaseUser) return PREVIEW_PROFILE;
     return {
       userId: supabaseUser.id,
-      memberCode: `RMC-${supabaseUser.id.slice(0, 6).toUpperCase()}`,
+      memberCode: dbProfile?.memberCode || `RMC-${supabaseUser.id.slice(0, 6).toUpperCase()}`,
       email: supabaseUser.email || "",
       emailVerified: Boolean(supabaseUser.email_confirmed_at),
       fullName:
+        dbProfile?.fullName ||
         (supabaseUser.user_metadata?.full_name as string) ||
         (supabaseUser.user_metadata?.name as string) ||
         "RMC Member",
+      phoneOptional: dbProfile?.phoneOptional,
       avatarUrl:
-        (supabaseUser.user_metadata?.avatar_url as string) || undefined,
-      accountStatus: "active",
-      kycStatus: "not_started",
-      createdAt: supabaseUser.created_at || new Date().toISOString(),
+        dbProfile?.avatarUrl ||
+        (supabaseUser.user_metadata?.avatar_url as string) ||
+        undefined,
+      accountStatus: dbProfile?.accountStatus || "active",
+      kycStatus: dbProfile?.kycStatus || "not_started",
+      createdAt: dbProfile?.createdAt || supabaseUser.created_at || new Date().toISOString(),
       isDemo: false,
     };
-  }, [supabaseUser]);
+  }, [supabaseUser, dbProfile]);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -521,6 +570,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       isAuthenticated: Boolean(supabaseUser),
       signOut,
       getAccessToken,
+      refreshUserData,
       pushPermission,
       requestPushPermission,
       canInstallPwa: Boolean(deferredPrompt),
@@ -573,6 +623,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       profile,
       signOut,
       getAccessToken,
+      refreshUserData,
       pushPermission,
       requestPushPermission,
       deferredPrompt,

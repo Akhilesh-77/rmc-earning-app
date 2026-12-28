@@ -40,6 +40,7 @@ import {
 import { translate } from "../src/lib/i18n/translations.ts";
 import {
   bankAccountSchema,
+  completeProfileSchema,
   consentAcceptanceSchema,
   normalizeIndianMobile,
   otpVerifySchema,
@@ -316,6 +317,34 @@ test("validation schemas enforce IFSC, OTP, and explicit legal consent", () => {
   assert.equal(
     otpVerifySchema.safeParse({ email: "a@b.com", code: "123456" }).success,
     true
+  );
+  assert.equal(
+    completeProfileSchema.safeParse({
+      firstName: "Aarav",
+      lastName: "",
+      mobile: "9876543210",
+      language: "en",
+      accountHolderName: "Aarav",
+      bankName: "HDFC Bank",
+      accountNumber: "123456789012",
+      ifscCode: "HDFC0001234",
+      upiId: "",
+      acceptAgreement: true,
+    }).success,
+    true
+  );
+  assert.equal(
+    completeProfileSchema.safeParse({
+      firstName: "Aarav",
+      mobile: "9876543210",
+      language: "en",
+      accountHolderName: "Aarav",
+      bankName: "HDFC Bank",
+      accountNumber: "123456789012",
+      ifscCode: "HDFC0001234",
+      acceptAgreement: false,
+    }).success,
+    false
   );
   assert.equal(
     consentAcceptanceSchema.safeParse({

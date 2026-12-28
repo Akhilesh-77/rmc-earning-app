@@ -10,6 +10,7 @@ import {
   RmcImage,
   StatusPill,
 } from "@/components/shared/UiPrimitives";
+import { GoogleSignInButton } from "@/components/shared/GoogleSignInButton";
 import { BRAND_ASSETS, HOME_SHORTCUT_ASSETS, SAMPLE_PORTRAITS } from "@/config/assets";
 import { HOME_SHORTCUTS } from "@/config/site";
 import { EMPTY_MEMBERSHIPS, PREVIEW_CAMPAIGNS } from "@/lib/demo/data";
@@ -41,6 +42,7 @@ export default function HomePage() {
   const [selectedAnnouncement, setSelectedAnnouncement] =
     useState<AnnouncementItem | null>(null);
   const [tickerIdx, setTickerIdx] = useState(0);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Cycle announcements one by one cleanly
   useEffect(() => {
@@ -104,6 +106,37 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Prominent front-page Google Sign-In CTA for signed-out visitors */}
+      {!isAuthenticated ? (
+        <section
+          aria-label="Sign in"
+          className="rmc-surface-elevated mt-3 rounded-3xl border border-[#00D5E8]/40 p-4"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <StatusPill label="New & Existing Members" tone="gold" />
+              </div>
+              <h2 className="m-0 mt-1.5 text-base font-extrabold text-[var(--text-primary)]">
+                Sign in or create your RMC account
+              </h2>
+              <p className="m-0 mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Continue with Google to watch eligible campaigns and track verified rewards.
+              </p>
+            </div>
+            <div className="w-full shrink-0 sm:w-64">
+              <GoogleSignInButton
+                label="Sign in with Google"
+                onError={setAuthError}
+              />
+            </div>
+          </div>
+          {authError ? (
+            <p className="m-0 mt-2 text-xs text-pink-400">{authError}</p>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Taller one-by-one announcement panel */}
       {activeAnnouncement ? (
