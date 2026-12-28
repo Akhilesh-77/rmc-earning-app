@@ -37,6 +37,18 @@ export async function GET(request: NextRequest) {
 
   const supabase = getSupabaseAdminClient();
   if (supabase) {
+    if (role === "super_admin") {
+      await supabase.from("admin_users").upsert(
+        {
+          user_id: user.uid,
+          role: "super_admin",
+          is_active: true,
+          granted_by: "verified_allowlist",
+        },
+        { onConflict: "user_id" }
+      );
+    }
+
     const { data: row } = await supabase
       .from("profiles")
       .select(

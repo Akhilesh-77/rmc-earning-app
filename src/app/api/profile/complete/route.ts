@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (profileResult.error) {
+      console.error("[profile/complete] profiles upsert error:", profileResult.error.code);
       if (profileResult.error.code === "23505") {
         return NextResponse.json(
           {
@@ -106,8 +107,20 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
+      if (profileResult.error.code === "42P01") {
+        return NextResponse.json(
+          {
+            error:
+              "Database tables are not created yet. Run Supabase migrations 0001–0008 in Supabase SQL Editor.",
+            code: "SCHEMA_MISSING",
+          },
+          { status: 503 }
+        );
+      }
       return NextResponse.json(
-        { error: "Could not save your profile. Please try again." },
+        {
+          error: `Could not save your profile (${profileResult.error.code || "db_error"}). Please try again.`,
+        },
         { status: 500 }
       );
     }
@@ -164,8 +177,14 @@ export async function POST(request: NextRequest) {
       }
 
       if (bankRes.error) {
+        console.error("[profile/complete] bank_accounts insert error:", bankRes.error.code);
         return NextResponse.json(
-          { error: "Profile saved, but bank details could not be stored. Please try again." },
+          {
+            error:
+              bankRes.error.code === "42P01"
+                ? "bank_accounts table is missing. Run Supabase migrations 0001–0008 in SQL Editor."
+                : `Profile saved, but bank details could not be stored (${bankRes.error.code || "db_error"}).`,
+          },
           { status: 500 }
         );
       }

@@ -131,8 +131,11 @@ test("OAuth redirect origin never falls back to localhost in production and bloc
   assert.equal(safeRedirectPath("http://localhost:3000/home"), "/home");
 });
 
-test("official RMC admin email requires verified email flag", () => {
+test("official RMC admin email requires verified email flag and handles Gmail dot equivalence", () => {
   assert.equal(isOfficialAdminEmail("support.rmc26@gmail.com", true), true);
+  assert.equal(isOfficialAdminEmail("supportrmc26@gmail.com", true), true);
+  assert.equal(isOfficialAdminEmail("Support.RMC26@googlemail.com", true), true);
+  assert.equal(isOfficialAdminEmail("supportrmc26@gmail.com", false), false);
   assert.equal(isOfficialAdminEmail("support.rmc26@gmail.com", false), false);
   assert.equal(isOfficialAdminEmail("random.user@gmail.com", true), false);
 });

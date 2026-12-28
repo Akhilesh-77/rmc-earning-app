@@ -12,16 +12,38 @@ export interface AuthenticatedContext {
   isDemoSession: boolean;
 }
 
-const OFFICIAL_ADMIN_EMAIL = "support.rmc26@gmail.com";
+const OFFICIAL_ADMIN_EMAILS = [
+  "support.rmc26@gmail.com",
+  "supportrmc26@gmail.com",
+];
+
+/**
+ * Canonicalizes Gmail addresses (Gmail ignores dots in the local part, so
+ * support.rmc26@gmail.com and supportrmc26@gmail.com are the exact same inbox).
+ */
+export function canonicalizeEmail(email: string | null | undefined): string {
+  if (!email) return "";
+  const lower = email.trim().toLowerCase();
+  const atIdx = lower.indexOf("@");
+  if (atIdx <= 0) return lower;
+  let local = lower.slice(0, atIdx);
+  const domain = lower.slice(atIdx + 1);
+  if (domain === "gmail.com" || domain === "googlemail.com") {
+    local = local.replace(/\./g, "");
+    return `${local}@gmail.com`;
+  }
+  return `${local}@${domain}`;
+}
 
 export function getAdminAllowlistEmails(): string[] {
   const raw = process.env.ADMIN_EMAIL_ALLOWLIST || "";
   const list = raw
     .split(",")
-    .map((e) => e.trim().toLowerCase())
+    .map((e) => canonicalizeEmail(e))
     .filter(Boolean);
-  if (!list.includes(OFFICIAL_ADMIN_EMAIL)) {
-    list.push(OFFICIAL_ADMIN_EMAIL);
+  for (const official of OFFICIAL_ADMIN_EMAILS) {
+    const canon = canonicalizeEmail(official);
+    if (!list.includes(canon)) list.push(canon);
   }
   return list;
 }
@@ -31,7 +53,7 @@ export function isOfficialAdminEmail(
   emailVerified: boolean
 ): boolean {
   if (!email || !emailVerified) return false;
-  return getAdminAllowlistEmails().includes(email.trim().toLowerCase());
+  return getAdminAllowlistEmails().includes(canonicalizeEmail(email));
 }
 
 /**
@@ -82,7 +104,7 @@ export async function getAdminRole(
     }
   }
 
-  // Server-verified allowlist bootstrap (official RMC admin email)
+  // Server-verified allowlist bootstrap (official RMC admin email, dot-insensitive for Gmail)
   if (isOfficialAdminEmail(user.email, user.emailVerified)) {
     return "super_admin";
   }

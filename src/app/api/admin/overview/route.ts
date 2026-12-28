@@ -65,9 +65,12 @@ export async function GET(request: NextRequest) {
       .eq("status", "active"),
   ]);
 
+  const schemaErrorCode = users.error?.code || null;
+
   return NextResponse.json({
     role,
-    mode: "live",
+    mode: schemaErrorCode === "42P01" ? "schema_missing" : "live",
+    schemaErrorCode,
     counts: {
       users: users.count || 0,
       activeMemberships: memberships.count || 0,
